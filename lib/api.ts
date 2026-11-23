@@ -698,6 +698,194 @@ export const sendCoupon = async (couponId: string, recipients: string[]): Promis
   return data;
 };
 
+// --- Admin Memory Account Management ---
+
+export interface IAdminMemoryAccount {
+  tenantId: string;
+  name: string;
+  emails: string[];
+  subscriptionTier: 'free' | 'hobby' | 'pro' | 'enterprise' | 'enterprise_sales';
+  subscriptionStatus: string;
+  creditBalance: number;
+  creditCap: number;
+  pauseReason: string | null;
+  memoryPaused: boolean;
+  memoryPausedReason: string | null;
+  memoryPausedAt: string | null;
+  provisioned: boolean;
+  activeKeys: number;
+  totalKeys: number;
+  records: number;
+  activeRecords: number;
+  turns: number;
+  scopes: number;
+  agents: number;
+  memoryTokens30d: number;
+  memorySpend30dUsd: number;
+  lastMemoryActivityAt: string | null;
+  createdAt: string | null;
+}
+
+export interface IAdminMemoryAccountsResponse {
+  summary: {
+    totalAccounts: number;
+    provisionedAccounts: number;
+    activeLast7d: number;
+    pausedAccounts: number;
+    totalActiveKeys: number;
+    totalRecords: number;
+    totalActiveRecords: number;
+    totalTurns: number;
+    memorySpend30dUsd: number;
+    substrateDegraded: boolean;
+  };
+  accounts: IAdminMemoryAccount[];
+}
+
+export interface IAdminMemoryConnection {
+  keyId: string;
+  label: string;
+  scopes: ('read' | 'write')[];
+  keyPrefix: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+}
+
+export interface IAdminMemoryConnectionsResponse {
+  tenantId: string;
+  substrateDegraded: boolean;
+  results: IAdminMemoryConnection[];
+}
+
+export const adminGetMemoryAccounts = async (params?: {
+  q?: string;
+  status?: string;
+  tier?: string;
+}): Promise<IAdminMemoryAccountsResponse> => {
+  const { data } = await api.get<IAdminMemoryAccountsResponse>('/admin/memory/accounts', { params });
+  return data;
+};
+
+export const adminGetTenantMemoryConnections = async (
+  tenantId: string,
+): Promise<IAdminMemoryConnectionsResponse> => {
+  const { data } = await api.get<IAdminMemoryConnectionsResponse>(
+    `/admin/memory/accounts/${encodeURIComponent(tenantId)}/connections`,
+  );
+  return data;
+};
+
+export const adminRevokeTenantMemoryConnection = async (
+  tenantId: string,
+  keyId: string,
+): Promise<{ keyId: string; revokedAt: string }> => {
+  const { data } = await api.delete<{ keyId: string; revokedAt: string }>(
+    `/admin/memory/accounts/${encodeURIComponent(tenantId)}/connections/${encodeURIComponent(keyId)}`,
+  );
+  return data;
+};
+
+export const adminPauseMemoryAccount = async (
+  tenantId: string,
+  reason?: string,
+): Promise<{
+  tenantId: string;
+  memoryPaused: boolean;
+  memoryPausedReason: string | null;
+  memoryPausedAt: string | null;
+}> => {
+  const { data } = await api.post(
+    `/admin/memory/accounts/${encodeURIComponent(tenantId)}/pause`,
+    reason ? { reason } : {},
+  );
+  return data;
+};
+
+export const adminResumeMemoryAccount = async (
+  tenantId: string,
+): Promise<{
+  tenantId: string;
+  memoryPaused: boolean;
+  memoryPausedReason: string | null;
+  memoryPausedAt: string | null;
+}> => {
+  const { data } = await api.post(
+    `/admin/memory/accounts/${encodeURIComponent(tenantId)}/resume`,
+  );
+  return data;
+};
+
+export const adminUpdateTenantPlan = async (
+  tenantId: string,
+  payload: {
+    subscriptionTier?: string;
+    creditBalance?: number;
+    creditCap?: number;
+    syncCapToTier?: boolean;
+  },
+): Promise<{
+  tenantId: string;
+  subscriptionTier: string;
+  creditBalance: number;
+  creditCap: number;
+  pauseReason: string | null;
+}> => {
+  const { data } = await api.patch(
+    `/admin/tenants/${encodeURIComponent(tenantId)}/plan`,
+    payload,
+  );
+  return data;
+};
+
+// --- Admin First-Party Analytics ---
+
+export type AnalyticsRange = '7d' | '30d' | '90d';
+
+export interface IAdminAnalyticsOverview {
+  range: AnalyticsRange;
+  summary: {
+    pageViews: number;
+    pageViewsDeltaPct: number | null;
+    uniqueVisitors: number;
+    uniqueVisitorsDeltaPct: number | null;
+    newVisitors: number;
+    returningVisitors: number;
+    totalUsers: number;
+    verifiedUsers: number;
+    newUsers: number;
+    newUsersDeltaPct: number | null;
+    returningUsers: number;
+    dau: number;
+    wau: number;
+    mau: number;
+    conversionRatePct: number;
+  };
+  daily: Array<{
+    day: string;
+    pageViews: number;
+    uniqueVisitors: number;
+    newVisitors: number;
+    returningVisitors: number;
+    newUsers: number;
+    activeUsers: number;
+    returningUsers: number;
+  }>;
+  topPages: Array<{ path: string; views: number; uniqueVisitors: number }>;
+  topReferrers: Array<{ source: string; visits: number; uniqueVisitors: number }>;
+  topUtmSources: Array<{ source: string; visits: number; uniqueVisitors: number }>;
+  devices: { desktop: number; mobile: number; tablet: number };
+}
+
+export const adminGetAnalyticsOverview = async (
+  range: AnalyticsRange = '30d',
+): Promise<IAdminAnalyticsOverview> => {
+  const { data } = await api.get<IAdminAnalyticsOverview>('/admin/analytics/overview', {
+    params: { range },
+  });
+  return data;
+};
+
 // --- Registry Endpoints ---
 
 export const getSkills = async (): Promise<any[]> => {

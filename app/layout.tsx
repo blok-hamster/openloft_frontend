@@ -5,6 +5,8 @@ import { AuthProvider } from "@/lib/AuthContext";
 import { NavDrawerProvider } from "@/lib/NavDrawerContext";
 import { ToastProvider } from "@/components/ui/Toast";
 import { GoogleOAuthProvider } from "@react-oauth/google";
+import GoogleAnalytics from "@/components/analytics/GoogleAnalytics";
+import PageTracker from "@/components/analytics/PageTracker";
 
 const spaceMono = Space_Mono({
   variable: "--font-space-mono",
@@ -64,8 +66,10 @@ export default function RootLayout({
               "if(window.location.hash)document.documentElement.dataset.productSection=window.location.hash.slice(1)",
           }}
         />
+        <GoogleAnalytics />
         <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!}>
           <AuthProvider>
+            <PageTracker />
             <NavDrawerProvider>
               <ToastProvider>
                 {children}

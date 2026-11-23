@@ -260,3 +260,36 @@ describe('service separation', () => {
         expect(agentsPage).not.toContain('MemoryStatsHeader');
     });
 });
+
+describe('memoryErrorMessage', () => {
+    it('surfaces server error or detail strings verbatim, and falls back by code/status/timeout', async () => {
+        const { memoryErrorMessage } = await import('../components/memory/memoryFormat');
+
+        expect(
+            memoryErrorMessage({
+                response: {
+                    status: 503,
+                    data: {
+                        error: 'Memory extraction is temporarily unavailable. Memory reads still work.',
+                        code: 'extraction_unavailable',
+                    },
+                },
+            }),
+        ).toBe('Memory extraction is temporarily unavailable. Memory reads still work.');
+
+        expect(
+            memoryErrorMessage({
+                response: { status: 503, data: { code: 'extraction_unavailable' } },
+            }),
+        ).toContain('Memory extraction is temporarily unavailable');
+
+        expect(
+            memoryErrorMessage({
+                response: { status: 504, data: {} },
+            }),
+        ).toContain('timed out');
+
+        expect(memoryErrorMessage({ code: 'ECONNABORTED' })).toContain('timed out');
+        expect(memoryErrorMessage({ response: { status: 429, data: {} } })).toContain('rate limited');
+    });
+});

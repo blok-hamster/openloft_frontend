@@ -15,6 +15,7 @@ import {
     IUserContext,
 } from './api';
 import axios from 'axios';
+import { trackGaEvent } from './analytics';
 
 interface AuthContextType {
     user: IUserContext | null;
@@ -121,6 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const login = useCallback(async (data: ILoginRequest) => {
         const res = await apiLogin(data);
         persistAuth(res.token, res.user);
+        trackGaEvent('login', { method: 'password' });
         router.push(postLoginDestination(res.user));
     }, [persistAuth, router]);
 
@@ -132,6 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const verifyEmail = useCallback(async (email: string, code: string) => {
         const res = await apiVerifyEmail({ email, code });
         persistAuth(res.token, res.user);
+        trackGaEvent('sign_up', { method: 'email' });
         router.push(postLoginDestination(res.user));
     }, [persistAuth, router]);
 
@@ -142,6 +145,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const googleLogin = useCallback(async (data: IGoogleLoginRequest) => {
         const res = await apiGoogleLogin(data);
         persistAuth(res.token, res.user);
+        trackGaEvent(res.user.tenantId ? 'login' : 'sign_up', { method: 'google' });
         router.push(postLoginDestination(res.user));
     }, [persistAuth, router]);
 

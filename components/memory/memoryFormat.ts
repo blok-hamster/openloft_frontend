@@ -63,12 +63,37 @@ export function formatScore(score: number | null | undefined): string {
   return score.toFixed(3);
 }
 
+const MEMORY_CODE_FALLBACKS: Record<string, string> = {
+  extraction_unavailable:
+    'Memory extraction is temporarily unavailable. Memory reads still work; try again shortly or contact support.',
+  memory_timeout: 'The memory request timed out. Try again in a moment.',
+  rate_limited: 'Memory extraction is rate limited. Try again shortly.',
+  not_provisioned: 'Memory is not provisioned for this workspace.',
+  memory_paused: 'Memory access for this account has been paused by an administrator.',
+};
+
 /** The service's own error wording when it has some, otherwise a plain one. */
 export function memoryErrorMessage(error: unknown): string {
-  const data = (error as { response?: { data?: { error?: unknown; detail?: unknown } } } | null)
-    ?.response?.data;
+  const errObj = error as {
+    code?: unknown;
+    response?: { status?: number; data?: { error?: unknown; detail?: unknown; code?: unknown } };
+  } | null;
+  const data = errObj?.response?.data;
   const raw = data?.error ?? data?.detail;
   if (typeof raw === 'string' && raw.trim() !== '') return raw;
+
+  const code = typeof data?.code === 'string' ? data.code : undefined;
+  if (code && MEMORY_CODE_FALLBACKS[code]) return MEMORY_CODE_FALLBACKS[code];
+
+  const status = errObj?.response?.status;
+  if (status === 429) return MEMORY_CODE_FALLBACKS.rate_limited;
+  if (status === 503) return MEMORY_CODE_FALLBACKS.extraction_unavailable;
+  if (status === 504) return MEMORY_CODE_FALLBACKS.memory_timeout;
+
+  if (errObj?.code === 'ECONNABORTED' || errObj?.code === 'ETIMEDOUT') {
+    return MEMORY_CODE_FALLBACKS.memory_timeout;
+  }
+
   return 'The memory service did not answer. Try again in a moment.';
 }
 
