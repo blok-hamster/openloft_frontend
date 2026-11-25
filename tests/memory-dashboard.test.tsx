@@ -49,6 +49,7 @@ afterEach(() => {
     cleanup();
     navPath.pathname = '/memory';
     delete process.env.NEXT_PUBLIC_FEATURE_HOSTED_MEMORY;
+    delete process.env.NEXT_PUBLIC_FEATURE_HOSTED_HARNESS;
 });
 
 /**
@@ -56,9 +57,15 @@ afterEach(() => {
  * notice instead of children while the hosted tier is dark, so the flag has
  * to be set before the layout module is imported.
  */
-async function loadLayout() {
+async function loadLayout(env: Record<string, string | undefined> = {}) {
     vi.resetModules();
+    delete process.env.NEXT_PUBLIC_FEATURE_HOSTED_MEMORY;
+    delete process.env.NEXT_PUBLIC_FEATURE_HOSTED_HARNESS;
     process.env.NEXT_PUBLIC_FEATURE_HOSTED_MEMORY = 'true';
+    for (const [k, v] of Object.entries(env)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+    }
     return import('../app/memory/layout');
 }
 
@@ -66,19 +73,13 @@ describe('memory dashboard nav', () => {
     it('lists the whole service surface, Console first', async () => {
         const { memoryNavItems } = await loadLayout();
 
-        // The service is more than a store and a key list: the chat endpoints
-        // and the drawn entity graph each get their own section, and Events
-        // and Decay are tabs on Records rather than entries of their own —
-        // seven items for five views was a sidebar reading like a sitemap.
-        // Billing is the one non-service entry and comes last: one tenant
-        // subscription and credit balance covers both products, so both
-        // sidebars link the same /dashboard/billing surface.
         expect(memoryNavItems.map((i: { href: string }) => i.href)).toEqual([
             '/memory',
             '/memory/records',
             '/memory/graph',
             '/memory/playground',
             '/memory/connections',
+            '/memory/settings',
             '/dashboard/billing',
         ]);
         expect(memoryNavItems.map((i: { label: string }) => i.label)).toEqual([
@@ -87,6 +88,7 @@ describe('memory dashboard nav', () => {
             'Graph',
             'Playground',
             'Connections',
+            'Settings',
             'Billing',
         ]);
         expect(memoryNavItems.every((i: { icon: unknown }) => Boolean(i.icon))).toBe(true);
@@ -117,21 +119,37 @@ describe('memory dashboard nav', () => {
             '/memory/graph',
             '/memory/playground',
             '/memory/connections',
+            '/memory/settings',
             '/dashboard/billing',
         ]);
         expect(links[0]).toHaveAccessibleName('Console');
         expect(links[1]).toHaveAccessibleName('Records');
         expect(links[4]).toHaveAccessibleName('Connections');
-        expect(links[5]).toHaveAccessibleName('Billing');
+        expect(links[5]).toHaveAccessibleName('Settings');
+        expect(links[6]).toHaveAccessibleName('Billing');
+    });
+
+    it('hides the Agents product switcher while NEXT_PUBLIC_FEATURE_HOSTED_HARNESS is off', async () => {
+        const { default: MemoryLayout } = await loadLayout({
+            NEXT_PUBLIC_FEATURE_HOSTED_HARNESS: 'false',
+        });
+
+        render(
+            <MemoryLayout>
+                <p>child</p>
+            </MemoryLayout>
+        );
+
+        expect(screen.queryByRole('group', { name: 'Switch service' })).not.toBeInTheDocument();
     });
 
     /* The two services keep independent section lists — the memory nav never
        embeds agent sections. Hopping between them is the ProductSwitcher's
-       job, not the sidebar's: identity moves, content does not. The single
-       carve-out is Billing: the tenant's one subscription and credit balance
-       covers both products, so the same page is linked from both shells. */
+       job when hosted agents are enabled, not the sidebar's. */
     it('links back to the agent dashboard only through the service switcher and shared billing', async () => {
-        const { default: MemoryLayout } = await loadLayout();
+        const { default: MemoryLayout } = await loadLayout({
+            NEXT_PUBLIC_FEATURE_HOSTED_HARNESS: 'true',
+        });
 
         render(
             <MemoryLayout>

@@ -70,6 +70,18 @@ const MEMORY_CODE_FALLBACKS: Record<string, string> = {
   rate_limited: 'Memory extraction is rate limited. Try again shortly.',
   not_provisioned: 'Memory is not provisioned for this workspace.',
   memory_paused: 'Memory access for this account has been paused by an administrator.',
+  credits_exhausted:
+    'Your platform credit balance is exhausted. Top up credits in Billing or switch to BYOK in Memory Settings.',
+  quota_exceeded:
+    'Monthly memory operation quota reached for your current plan. Upgrade in Billing to continue.',
+  subscription_paused:
+    'Your subscription is paused or expired. Renew or update your payment method in Billing.',
+  byok_auth_error:
+    'Your BYOK LLM API key was rejected by the provider. Verify or replace your key in Memory Settings.',
+  byok_model_error:
+    'Your BYOK LLM provider rejected the configured model. Check your model name in Memory Settings.',
+  byok_rate_limited:
+    'Your BYOK LLM provider rate-limited this request. Retry shortly or check your provider quota.',
 };
 
 /** The service's own error wording when it has some, otherwise a plain one. */
@@ -86,6 +98,8 @@ export function memoryErrorMessage(error: unknown): string {
   if (code && MEMORY_CODE_FALLBACKS[code]) return MEMORY_CODE_FALLBACKS[code];
 
   const status = errObj?.response?.status;
+  if (status === 402) return MEMORY_CODE_FALLBACKS.credits_exhausted;
+  if (status === 422) return MEMORY_CODE_FALLBACKS.byok_auth_error;
   if (status === 429) return MEMORY_CODE_FALLBACKS.rate_limited;
   if (status === 503) return MEMORY_CODE_FALLBACKS.extraction_unavailable;
   if (status === 504) return MEMORY_CODE_FALLBACKS.memory_timeout;

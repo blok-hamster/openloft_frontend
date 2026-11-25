@@ -4,7 +4,7 @@ import { Component, ReactNode, useState, useCallback, useEffect, useSyncExternal
 import { Github } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/AuthContext';
-import { isAccountAreaEnabled, FRAMEWORK_REPO } from '@/lib/features';
+import { isAccountAreaEnabled, defaultWorkspacePath, FEATURES, FRAMEWORK_REPO } from '@/lib/features';
 import styles from './Landing.module.css';
 import { motion } from 'framer-motion';
 import dynamic from 'next/dynamic';
@@ -147,7 +147,9 @@ export default function Hero() {
                     <div className={styles.heroActions}>
                         {accountEnabled ? (
                             isAuthenticated ? (
-                                <Link href="/dashboard" className="btn-primary">Go to Dashboard</Link>
+                                <Link href={defaultWorkspacePath()} className="btn-primary">
+                                    {FEATURES.hostedHarness ? 'Go to Dashboard' : 'Open Memory Console'}
+                                </Link>
                             ) : (
                                 <>
                                     <Link href="/docs" className="btn-secondary">Read the docs</Link>

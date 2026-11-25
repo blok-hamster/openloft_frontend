@@ -27,11 +27,12 @@ interface AdminMemoryTabProps {
 }
 
 const TIER_OPTIONS = [
-  { value: 'free', label: 'Free ($5 cap)' },
-  { value: 'hobby', label: 'Hobby ($20 cap)' },
-  { value: 'pro', label: 'Pro ($50 cap)' },
-  { value: 'enterprise', label: 'Enterprise ($500 cap)' },
-  { value: 'enterprise_sales', label: 'Enterprise Sales ($2000 cap)' },
+  { value: 'free', label: 'Free ($5 starter)' },
+  { value: 'pro', label: 'Pro ($20/mo)' },
+  { value: 'scale', label: 'Scale ($199/mo)' },
+  { value: 'custom', label: 'Custom (Admin quotas)' },
+  { value: 'hobby', label: 'Legacy: Hobby' },
+  { value: 'enterprise', label: 'Legacy: Enterprise' },
 ];
 
 function formatDate(iso: string | null | undefined): string {
@@ -69,6 +70,8 @@ export default function AdminMemoryTab({ data, loading, onRefresh }: AdminMemory
   const [planTier, setPlanTier] = useState('free');
   const [creditBalance, setCreditBalance] = useState('0');
   const [creditCap, setCreditCap] = useState('5');
+  const [monthlyWriteLimit, setMonthlyWriteLimit] = useState('');
+  const [monthlyReadLimit, setMonthlyReadLimit] = useState('');
   const [savingPlan, setSavingPlan] = useState(false);
 
   // Pause / resume state
@@ -125,6 +128,8 @@ export default function AdminMemoryTab({ data, loading, onRefresh }: AdminMemory
     setPlanTier(acct.subscriptionTier);
     setCreditBalance(String(acct.creditBalance));
     setCreditCap(String(acct.creditCap));
+    setMonthlyWriteLimit(acct.monthlyWriteLimit != null ? String(acct.monthlyWriteLimit) : '');
+    setMonthlyReadLimit(acct.monthlyReadLimit != null ? String(acct.monthlyReadLimit) : '');
     setPauseReason(acct.memoryPausedReason ?? '');
   };
 
@@ -141,13 +146,28 @@ export default function AdminMemoryTab({ data, loading, onRefresh }: AdminMemory
       toast('Credit balance and cap must be non-negative numbers', 'error');
       return;
     }
+    const writeLim = monthlyWriteLimit.trim() === '' ? null : Math.floor(Number(monthlyWriteLimit));
+    const readLim = monthlyReadLimit.trim() === '' ? null : Math.floor(Number(monthlyReadLimit));
+    if (
+      (writeLim !== null && (!Number.isFinite(writeLim) || writeLim < 0)) ||
+      (readLim !== null && (!Number.isFinite(readLim) || readLim < 0))
+    ) {
+      toast('Monthly quota overrides must be blank (plan default) or non-negative integers', 'error');
+      return;
+    }
+    const payload: Parameters<typeof adminUpdateTenantPlan>[1] = {
+      subscriptionTier: planTier,
+      creditBalance: bal,
+      creditCap: cap,
+    };
+    const prevWriteLim = selectedAccount.monthlyWriteLimit ?? null;
+    const prevReadLim = selectedAccount.monthlyReadLimit ?? null;
+    if (writeLim !== prevWriteLim) payload.monthlyWriteLimit = writeLim;
+    if (readLim !== prevReadLim) payload.monthlyReadLimit = readLim;
+
     setSavingPlan(true);
     try {
-      await adminUpdateTenantPlan(selectedAccount.tenantId, {
-        subscriptionTier: planTier,
-        creditBalance: bal,
-        creditCap: cap,
-      });
+      await adminUpdateTenantPlan(selectedAccount.tenantId, payload);
       toast(`Updated plan and credits for ${selectedAccount.name}`, 'success');
       onRefresh();
     } catch (err: unknown) {
@@ -299,10 +319,11 @@ export default function AdminMemoryTab({ data, loading, onRefresh }: AdminMemory
             options={[
               { value: 'all', label: 'All Tiers' },
               { value: 'free', label: 'Free' },
-              { value: 'hobby', label: 'Hobby' },
-              { value: 'pro', label: 'Pro' },
-              { value: 'enterprise', label: 'Enterprise' },
-              { value: 'enterprise_sales', label: 'Enterprise Sales' },
+              { value: 'pro', label: 'Pro ($20)' },
+              { value: 'scale', label: 'Scale ($199)' },
+              { value: 'custom', label: 'Custom' },
+              { value: 'hobby', label: 'Legacy: Hobby' },
+              { value: 'enterprise', label: 'Legacy: Enterprise' },
             ]}
           />
         </div>
@@ -336,7 +357,12 @@ export default function AdminMemoryTab({ data, loading, onRefresh }: AdminMemory
                     <div className={styles.cellMono}>{acct.tenantId}</div>
                   </td>
                   <td>
-                    <div className={styles.cellCaps}>{acct.subscriptionTier}</div>
+                    <div className={styles.cellCaps}>
+                      {acct.canonicalTier ?? acct.subscriptionTier}{' '}
+                      <span className={styles.accountSub}>
+                        · {acct.memoryLlmMode === 'byok' ? `BYOK (${acct.memoryLlmProvider ?? 'custom'})` : 'Platform'}
+                      </span>
+                    </div>
                     <div className={styles.accountSub}>
                       {formatUsd(acct.creditBalance)} / {formatUsd(acct.creditCap)}
                     </div>
@@ -347,8 +373,7 @@ export default function AdminMemoryTab({ data, loading, onRefresh }: AdminMemory
                       turns
                     </div>
                     <div className={styles.accountSub}>
-                      30d: {formatUsd(acct.memorySpend30dUsd)} (
-                      {acct.memoryTokens30d.toLocaleString()} tok)
+                      Month: {(acct.monthlyWrites ?? 0).toLocaleString()}w / {(acct.monthlyReads ?? 0).toLocaleString()}r · 30d: {formatUsd(acct.memorySpend30dUsd)}
                     </div>
                   </td>
                   <td>
@@ -557,6 +582,24 @@ export default function AdminMemoryTab({ data, loading, onRefresh }: AdminMemory
                   min="0"
                   value={creditCap}
                   onChange={(e) => setCreditCap(e.target.value)}
+                />
+                <Input
+                  label="Monthly Write Cap (blank = plan default)"
+                  type="number"
+                  step="1"
+                  min="0"
+                  placeholder="Plan default"
+                  value={monthlyWriteLimit}
+                  onChange={(e) => setMonthlyWriteLimit(e.target.value)}
+                />
+                <Input
+                  label="Monthly Read Cap (blank = plan default)"
+                  type="number"
+                  step="1"
+                  min="0"
+                  placeholder="Plan default"
+                  value={monthlyReadLimit}
+                  onChange={(e) => setMonthlyReadLimit(e.target.value)}
                 />
               </div>
               <div className={styles.modalSectionFooter}>

@@ -16,6 +16,7 @@ import {
 } from './api';
 import axios from 'axios';
 import { trackGaEvent } from './analytics';
+import { defaultWorkspacePath } from './features';
 
 interface AuthContextType {
     user: IUserContext | null;
@@ -57,7 +58,7 @@ export function useAuth() {
  * would make this an open redirect.
  */
 const postLoginDestination = (user: IUserContext): string => {
-    const fallback = user.tenantId ? '/dashboard' : '/onboarding';
+    const fallback = user.tenantId ? defaultWorkspacePath() : '/onboarding';
     if (typeof window === 'undefined') return fallback;
     const target = new URLSearchParams(window.location.search).get('redirect');
     if (target && target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/\\')) {

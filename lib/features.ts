@@ -82,6 +82,24 @@ export function isPreLaunch(): boolean {
     return !isAccountAreaEnabled();
 }
 
+/**
+ * Default landing console for an authenticated tenant.
+ *
+ * When hosted agent deployment is switched off (`hostedHarness=false`) and
+ * hosted memory is live, every post-login and CTA link lands straight on
+ * `/memory` rather than bouncing through the disabled agent console.
+ */
+export function defaultWorkspacePath(): '/memory' | '/dashboard' {
+    if (FEATURES.hostedMemory && !FEATURES.hostedHarness) {
+        return '/memory';
+    }
+    return '/dashboard';
+}
+
+export const CONTACT_SALES_EMAIL =
+    (process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? '').trim() || 'sales@openloft.xyz';
+export const CONTACT_SALES_MAILTO = `mailto:${CONTACT_SALES_EMAIL}?subject=${encodeURIComponent('OpenLoft Custom Memory Plan')}`;
+
 export const FRAMEWORK_REPO = 'https://github.com/blok-hamster/nmafc';
 export const FRAMEWORK_PACKAGE = 'nmafc';
 export const FRAMEWORK_LICENCE = 'PolyForm Noncommercial 1.0.0';

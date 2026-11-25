@@ -26,7 +26,7 @@ import { Brain, Cpu, Globe, Server } from 'lucide-react';
 import Header from '@/components/landing/Header';
 import styles from '@/components/landing/Landing.module.css';
 import pr from './Products.module.css';
-import { isAccountAreaEnabled, FRAMEWORK_REPO, FRAMEWORK_LICENCE } from '@/lib/features';
+import { isAccountAreaEnabled, FEATURES, FRAMEWORK_REPO, FRAMEWORK_LICENCE } from '@/lib/features';
 import { HARNESS_STATUS, DEPLOYMENT_STATUS, statusPhrase } from '@/lib/productStatus';
 
 const HARNESS_NAMES: Record<keyof typeof HARNESS_STATUS, string> = {
@@ -65,18 +65,26 @@ const PRODUCTS = [
         cta: 'Read the docs',
     },
     {
-        tag: 'Hosted agents',
+        tag: FEATURES.hostedHarness ? 'Hosted agents' : 'Hosted agents · Coming soon',
         title: 'Agent Hosting',
         icon: Cpu,
-        desc: `Pick a harness and we provision it, run it, give it a subdomain and wire it to the same memory. ${liveHarnesses.join(' and ')} are ${statusPhrase.live}; ${announcedHarnesses.join(', ')} are announced.`,
-        items: [
-            `${liveHarnesses.join(', ')}: available now`,
-            `${announcedHarnesses.join(', ')}: announced`,
-            'Desktop editors connect over MCP instead',
-            'Swap harnesses without losing what was learned',
-        ],
+        desc: FEATURES.hostedHarness
+            ? `Pick a harness and we provision it, run it, give it a subdomain and wire it to the same memory. ${liveHarnesses.join(' and ')} are ${statusPhrase.live}; ${announcedHarnesses.join(', ')} are announced.`
+            : 'Managed container hosting for CLI agents is paused while we focus on the Hosted Memory Service. Connect your local or self-hosted agents over MCP, REST, or the Hermes memory plugin today.',
+        items: FEATURES.hostedHarness
+            ? [
+                `${liveHarnesses.join(', ')}: available now`,
+                `${announcedHarnesses.join(', ')}: announced`,
+                'Desktop editors connect over MCP instead',
+                'Swap harnesses without losing what was learned',
+            ]
+            : [
+                'Hosted memory available now over MCP, REST, OpenAI shim, and Hermes plugin',
+                'Bring Your Own Key (BYOK) or managed platform credits',
+                'Managed agent containers opening in an upcoming release',
+            ],
         href: '/docs#mcp',
-        cta: 'Harness setup',
+        cta: 'Connect your agent',
     },
     {
         tag: 'Enterprise · managed or sovereign',

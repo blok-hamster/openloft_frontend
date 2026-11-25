@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Check, Clock, Monitor } from 'lucide-react';
 import styles from './HarnessBand.module.css';
 import { ProductStatus, HARNESS_STATUS, STATUS_META } from '@/lib/productStatus';
+import { FEATURES } from '@/lib/features';
 
 /**
  * The agents we host.
@@ -99,8 +100,11 @@ const AGENTS: Array<{
 ];
 
 export default function HarnessBand() {
-    const live = AGENTS.filter((a) => a.status === 'live');
-    const announced = AGENTS.filter((a) => a.status === 'announced');
+    const harnessEnabled = FEATURES.hostedHarness;
+    const live = harnessEnabled ? AGENTS.filter((a) => a.status === 'live') : [];
+    const announced = harnessEnabled
+        ? AGENTS.filter((a) => a.status === 'announced')
+        : AGENTS.map((a) => ({ ...a, status: 'announced' as ProductStatus }));
 
     return (
         <section className={styles.band} id="agents">
@@ -108,22 +112,23 @@ export default function HarnessBand() {
                 <h2 className={styles.title}>We host the agents</h2>
 
                 <p className={styles.lede}>
-                    Pick a harness. We provision it, run it, put it on its own
-                    subdomain, and wire it to the same memory as everything else you
-                    deploy. You bring an API key; we bring the infrastructure. OpenClaw
-                    agents also join the A2A peer mesh; Hermes and OpenCode run
-                    standalone. OpenCode can spend your platform credits as well as a
-                    key of your own, because it talks to a `baseURL`.
+                    {harnessEnabled
+                        ? 'Pick a harness. We provision it, run it, put it on its own subdomain, and wire it to the same memory as everything else you deploy. You bring an API key; we bring the infrastructure. OpenClaw agents also join the A2A peer mesh; Hermes and OpenCode run standalone. OpenCode can spend your platform credits as well as a key of your own, because it talks to a `baseURL`.'
+                        : 'OpenLoft is focused on the Hosted Memory Service right now — connect Claude Code, Cursor, Hermes, or any custom app over MCP, REST, or OpenAI-compatible endpoints while hosted container harnesses finish rolling out.'}
                 </p>
 
-                <p className={styles.groupLabel}>Available now</p>
-                <div className={styles.grid}>
-                    {live.map((agent) => (
-                        <AgentCard key={agent.name} {...agent} />
-                    ))}
-                </div>
+                {live.length > 0 && (
+                    <>
+                        <p className={styles.groupLabel}>Available now</p>
+                        <div className={styles.grid}>
+                            {live.map((agent) => (
+                                <AgentCard key={agent.name} {...agent} />
+                            ))}
+                        </div>
+                    </>
+                )}
 
-                <p className={styles.groupLabel}>Announced</p>
+                <p className={styles.groupLabel}>{harnessEnabled ? 'Announced' : 'Planned hosted harnesses'}</p>
                 <div className={styles.grid}>
                     {announced.map((agent) => (
                         <AgentCard key={agent.name} {...agent} />

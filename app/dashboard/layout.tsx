@@ -11,6 +11,7 @@ import { LayoutGrid, Settings, Shield, LogOut, Users, CreditCard, Menu, X, Plus 
 import styles from '@/components/dashboard/Dashboard.module.css';
 import FeatureGate from '@/components/FeatureGate';
 import ProductSwitcher from '@/components/dashboard/ProductSwitcher';
+import MemoryLayout from '@/app/memory/layout';
 import { isAccountAreaEnabled, FEATURES } from '@/lib/features';
 
 /** Agent hosting sections only. The hosted memory service is an independent
@@ -47,12 +48,23 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     const menuButtonRef = useRef<HTMLButtonElement>(null);
     const drawerRef = useRef<HTMLElement>(null);
 
+    const isBillingRoute = pathname === '/dashboard/billing' || pathname.startsWith('/dashboard/billing/');
+    const memoryOnlyMode = !FEATURES.hostedHarness && FEATURES.hostedMemory;
+
     /* While the account area is gated there is nowhere to send anyone:
        /auth/login and /onboarding are gated too, so redirecting would
        change the URL and still land on the same notice. Skip it and let
        FeatureGate render instead. */
     useEffect(() => {
         if (!isAccountAreaEnabled()) return;
+        if (memoryOnlyMode && !isBillingRoute) {
+            router.replace('/memory');
+            return;
+        }
+        if (memoryOnlyMode && isBillingRoute) {
+            // MemoryLayout owns auth redirects when it wraps shared billing.
+            return;
+        }
         if (!isLoading && !user) {
             // The destination rides along: ?redirect= means a sign-in puts
             // the reader back where they were, not at /dashboard. Read off
@@ -66,7 +78,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         if (!isLoading && user && !user.tenantId) {
             router.replace('/onboarding');
         }
-    }, [user, isLoading, router]);
+    }, [user, isLoading, router, memoryOnlyMode, isBillingRoute]);
 
     /* Escape closes, and focus returns to the trigger. Tab stays inside:
        the drawer promises aria-modal, and a Tab that leaks through the
@@ -143,6 +155,32 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             )}
         </>
     );
+
+    // When hosted agent deployment is flagged off while hosted memory is live:
+    // - Shared `/dashboard/billing` renders seamlessly inside the Memory shell.
+    // - Every other `/dashboard/*` route forwards cleanly to `/memory`.
+    if (memoryOnlyMode) {
+        if (isBillingRoute) {
+            return <MemoryLayout>{children}</MemoryLayout>;
+        }
+        return (
+            <FeatureGate>
+                <div className={styles.dashboardLayout}>
+                    <main className={styles.mainContent}>
+                        <div style={{ padding: '48px 24px', maxWidth: 520, margin: '0 auto', textAlign: 'center' }}>
+                            <h1 style={{ fontSize: '1.5rem', marginBottom: 12 }}>Hosted Agents Coming Soon</h1>
+                            <p style={{ color: 'var(--mid-grey)', marginBottom: 24 }}>
+                                OpenLoft is currently focused on the Hosted Memory Service. Redirecting you to the Memory Console…
+                            </p>
+                            <Link href="/memory" className="btn-primary">
+                                Open Memory Console
+                            </Link>
+                        </div>
+                    </main>
+                </div>
+            </FeatureGate>
+        );
+    }
 
     return (
         <FeatureGate>

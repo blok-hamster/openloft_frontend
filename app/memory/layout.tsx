@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 import { useDrawerFocus } from '@/lib/useDrawerFocus';
-import { Brain, CreditCard, KeyRound, LogOut, Menu, ScrollText, X, Plus, Share2, FlaskConical } from 'lucide-react';
+import { Brain, CreditCard, KeyRound, LogOut, Menu, ScrollText, Settings, Shield, X, Plus, Share2, FlaskConical } from 'lucide-react';
 import styles from '@/components/dashboard/Dashboard.module.css';
 import shell from './MemoryShell.module.css';
 import FeatureGate from '@/components/FeatureGate';
@@ -37,6 +37,7 @@ export const memoryNavItems = [
     { href: '/memory/graph', label: 'Graph', icon: Share2 },
     { href: '/memory/playground', label: 'Playground', icon: FlaskConical },
     { href: '/memory/connections', label: 'Connections', icon: KeyRound },
+    { href: '/memory/settings', label: 'Settings', icon: Settings },
     /* Shared with the agent shell on purpose — see the comment above. */
     { href: '/dashboard/billing', label: 'Billing', icon: CreditCard },
 ];
@@ -125,6 +126,17 @@ export default function MemoryLayout({ children }: { children: ReactNode }) {
                         </Link>
                     );
                 })}
+                {user?.role === 'platform_admin' && (
+                    <Link
+                        href="/admin"
+                        className={isRouteActive(pathname, '/admin') ? styles.sidebarLinkActive : styles.sidebarLink}
+                        aria-current={isRouteActive(pathname, '/admin') ? 'page' : undefined}
+                        onClick={() => setNavOpen(false)}
+                    >
+                        <Shield size={16} />
+                        Admin
+                    </Link>
+                )}
             </nav>
             {/* Email + logout live on the mobile bottom dock, so they're
                omitted from the drawer while it's open. Desktop keeps them

@@ -122,12 +122,7 @@ export interface IUserContext {
 
 export interface ICreateCheckoutSessionRequest {
   type: 'subscription' | 'topup';
-  /* 'hobby' is a real checkout tier (billingController maps it to
-     STRIPE_HOBBY_PRICE_ID); 'free' is the unsubscribed default, not a
-     purchasable price. The old union omitted hobby and forced a cast at
-     the call site. The tenant model still says 'free' where checkout says
-     'hobby' — see DECISIONS_PENDING.md. */
-  tier?: 'hobby' | 'pro' | 'enterprise';
+  tier?: 'pro' | 'scale' | 'hobby' | 'enterprise';
   amount?: number;
   couponCode?: string;
 }
@@ -573,18 +568,54 @@ export const getAgentCard = async (agentId: string): Promise<unknown> => {
   return data;
 };
 
+export interface IPlanDefinition {
+    id: 'free' | 'pro' | 'scale' | 'custom';
+    name: string;
+    tagline: string;
+    monthlyPriceUsd: number | null;
+    includedCreditsUsd: number;
+    creditsRecurring: boolean;
+    monthlyWriteLimit: number | null;
+    monthlyReadLimit: number | null;
+    maxApiKeys: number | null;
+    byokAllowed: boolean;
+    selfServe: boolean;
+}
+
+export interface IMonthlyMemoryUsage {
+    month: string;
+    writes: number;
+    reads: number;
+    byokWrites: number;
+    platformWrites: number;
+    writeLimit: number | null;
+    readLimit: number | null;
+    activeApiKeys: number;
+    apiKeyLimit: number | null;
+}
+
 export interface IBillingSummary {
     creditBalance: number;
     creditCap?: number;
     subscriptionTier: string;
+    canonicalTier?: 'free' | 'pro' | 'scale' | 'custom';
     subscriptionStatus?: string;
-    pauseReason?: string;
-    billingPeriodEnd?: string;
+    pauseReason?: string | null;
+    memoryPaused?: boolean;
+    memoryPausedReason?: string | null;
+    billingPeriodEnd?: string | null;
     burnRate: number;
     estimatedDaysRemaining: number | null;
     llmKeyType: string;
+    memoryLlmMode?: 'platform' | 'byok';
+    memoryLlmProvider?: string | null;
+    memoryLlmModel?: string | null;
+    memoryLlmKeyLast4?: string | null;
     stripeCustomerId: boolean;
     stripeSubscriptionId: boolean;
+    stripeConfigured?: boolean;
+    monthlyUsage?: IMonthlyMemoryUsage;
+    plans?: IPlanDefinition[];
 }
 
 export const getBilling = async (tenantId: string): Promise<IBillingSummary> => {
@@ -704,7 +735,8 @@ export interface IAdminMemoryAccount {
   tenantId: string;
   name: string;
   emails: string[];
-  subscriptionTier: 'free' | 'hobby' | 'pro' | 'enterprise' | 'enterprise_sales';
+  subscriptionTier: 'free' | 'pro' | 'scale' | 'custom' | 'hobby' | 'enterprise' | 'enterprise_sales';
+  canonicalTier?: 'free' | 'pro' | 'scale' | 'custom';
   subscriptionStatus: string;
   creditBalance: number;
   creditCap: number;
@@ -712,6 +744,13 @@ export interface IAdminMemoryAccount {
   memoryPaused: boolean;
   memoryPausedReason: string | null;
   memoryPausedAt: string | null;
+  memoryLlmMode?: 'platform' | 'byok';
+  memoryLlmProvider?: string | null;
+  memoryLlmModel?: string | null;
+  monthlyWrites?: number;
+  monthlyReads?: number;
+  monthlyWriteLimit?: number | null;
+  monthlyReadLimit?: number | null;
   provisioned: boolean;
   activeKeys: number;
   totalKeys: number;
@@ -823,6 +862,8 @@ export const adminUpdateTenantPlan = async (
     creditBalance?: number;
     creditCap?: number;
     syncCapToTier?: boolean;
+    monthlyWriteLimit?: number | null;
+    monthlyReadLimit?: number | null;
   },
 ): Promise<{
   tenantId: string;
@@ -830,6 +871,8 @@ export const adminUpdateTenantPlan = async (
   creditBalance: number;
   creditCap: number;
   pauseReason: string | null;
+  monthlyWriteLimit?: number | null;
+  monthlyReadLimit?: number | null;
 }> => {
   const { data } = await api.patch(
     `/admin/tenants/${encodeURIComponent(tenantId)}/plan`,
@@ -1526,5 +1569,113 @@ export const revokeMemoryConnection = async (
   const { data } = await api.delete<{ keyId: string; revokedAt: string }>(
     `/memory/connections/${encodeURIComponent(keyId)}`,
   );
+  return data;
+};
+
+/* ── Memory BYOK LLM Configuration ──────────────────────────────────────── */
+
+export interface IMemoryLlmProviderOption {
+  id: string;
+  label: string;
+  defaultModel: string;
+  models: string[];
+  keyPlaceholder: string;
+}
+
+export interface IMemoryLlmConfig {
+  mode: 'platform' | 'byok';
+  provider: string | null;
+  model: string | null;
+  keyLast4: string | null;
+  hasSavedKey: boolean;
+  updatedAt: string | null;
+  platformDefaultModel: string;
+  supportedProviders: IMemoryLlmProviderOption[];
+}
+
+export interface IMemoryLlmTestResult {
+  ok: boolean;
+  provider: string;
+  model: string;
+  code?: string;
+  error?: string;
+  latencyMs: number;
+}
+
+export interface ILlmModelItem {
+  id: string;
+  name: string;
+  provider: string;
+  isFree: boolean;
+  supportsTools: boolean | null;
+  contextLength: number | null;
+  pricing?: {
+    inputPerMillion: number | null;
+    outputPerMillion: number | null;
+  };
+}
+
+export interface ILlmModelCatalogResponse {
+  provider: string;
+  source: 'account' | 'live' | 'fallback';
+  requiresKeyForLiveList: boolean;
+  keyInvalid: boolean;
+  warning?: string;
+  total: number;
+  freeCount: number;
+  fetchedAt: string;
+  models: ILlmModelItem[];
+}
+
+export const getMemoryLlmConfig = async (): Promise<IMemoryLlmConfig> => {
+  const { data } = await api.get<IMemoryLlmConfig>('/memory/llm-config');
+  return data;
+};
+
+export const listMemoryLlmModels = async (payload: {
+  provider: string;
+  apiKey?: string;
+  refresh?: boolean;
+}): Promise<ILlmModelCatalogResponse> => {
+  const { data } = await api.post<ILlmModelCatalogResponse>('/memory/llm-config/models', payload);
+  return data;
+};
+
+export const updateMemoryLlmConfig = async (payload: {
+  mode: 'platform' | 'byok';
+  provider?: string;
+  model?: string;
+  apiKey?: string;
+  validate?: boolean;
+}): Promise<{
+  mode: 'platform' | 'byok';
+  provider: string | null;
+  model: string | null;
+  keyLast4: string | null;
+  hasSavedKey: boolean;
+  updatedAt: string;
+}> => {
+  const { data } = await api.put('/memory/llm-config', payload);
+  return data;
+};
+
+export const testMemoryLlmConfig = async (payload: {
+  provider: string;
+  model: string;
+  apiKey?: string;
+}): Promise<IMemoryLlmTestResult> => {
+  const { data } = await api.post<IMemoryLlmTestResult>('/memory/llm-config/test', payload);
+  return data;
+};
+
+export const deleteMemoryLlmConfig = async (): Promise<{
+  mode: 'platform';
+  provider: null;
+  model: null;
+  keyLast4: null;
+  hasSavedKey: false;
+  updatedAt: string;
+}> => {
+  const { data } = await api.delete('/memory/llm-config');
   return data;
 };

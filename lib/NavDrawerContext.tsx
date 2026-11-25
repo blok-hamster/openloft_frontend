@@ -13,7 +13,18 @@ const NavDrawerContext = createContext<NavDrawerContextType | undefined>(undefin
 
 export function useNavDrawer() {
     const ctx = useContext(NavDrawerContext);
-    if (!ctx) throw new Error('useNavDrawer must be used within NavDrawerProvider');
+    const [fallbackOpen, setFallbackOpen] = useState(false);
+    const openFallback = useCallback(() => setFallbackOpen(true), []);
+    const closeFallback = useCallback(() => setFallbackOpen(false), []);
+    const toggleFallback = useCallback(() => setFallbackOpen((prev) => !prev), []);
+    if (!ctx) {
+        return {
+            navOpen: fallbackOpen,
+            openDrawer: openFallback,
+            closeDrawer: closeFallback,
+            toggleDrawer: toggleFallback,
+        };
+    }
     return ctx;
 }
 

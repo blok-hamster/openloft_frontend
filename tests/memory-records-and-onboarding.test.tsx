@@ -110,10 +110,13 @@ describe('MemoryRecordTable segmentation', () => {
     expect(tables).toHaveLength(1);
     const table = tables[0];
 
-    // Segment divider headers carry both conversation_id and agent_id tags.
+    // Multi-store tables start collapsed; expand all to verify divider headers and row cells.
+    await user.click(screen.getByRole('button', { name: 'Expand all' }));
+
+    // Segment divider headers + expanded rows carry both conversation_id and agent_id tags.
     expect(within(table).getAllByText('conv-alpha').length).toBeGreaterThanOrEqual(2);
     expect(within(table).getAllByText('support-bot').length).toBeGreaterThanOrEqual(2);
-    expect(within(table).getAllByText('default').length).toBeGreaterThanOrEqual(3);
+    expect(within(table).getAllByText('default').length).toBeGreaterThanOrEqual(2);
 
     const filterButtons = within(table).getAllByRole('button', { name: 'Filter scope' });
     expect(filterButtons).toHaveLength(2);
@@ -121,6 +124,7 @@ describe('MemoryRecordTable segmentation', () => {
     expect(onFilterScope).toHaveBeenCalledWith({
       conversationId: 'conv-alpha',
       agentId: 'support-bot',
+      shared: false,
     });
   });
 });
@@ -166,7 +170,9 @@ describe('Onboarding flow without LLM API key prompt', () => {
 
     await user.click(screen.getByRole('button', { name: /Launch Workspace/i }));
     await waitFor(() => {
-      expect(mockUpdateSubscription).toHaveBeenCalledWith('org_new', 'hobby');
+      // Free tier is assigned server-side at tenant creation; onboarding must
+      // never call the admin-only updateSubscription endpoint directly.
+      expect(mockUpdateSubscription).not.toHaveBeenCalled();
       expect(mockPush).toHaveBeenCalledWith('/dashboard');
     });
   });

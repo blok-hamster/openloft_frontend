@@ -1,6 +1,5 @@
 /* ============================================================
    Billing (app/dashboard/billing)
-   Extracted from inline styles.
    ============================================================ */
 
 /* Pause-reason banner. Long copy wraps awkwardly next to the icon
@@ -17,19 +16,46 @@
     gap: 12px;
 }
 
+.pauseBannerDanger {
+    composes: pauseBanner;
+    background-color: #ef4444;
+    color: #fff;
+}
+
+.pauseAction {
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+/* Summary 3-card grid */
+.summaryGrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    margin-bottom: 32px;
+}
+
 /* Balance card */
 .statusPill {
     margin-left: auto;
     text-transform: uppercase;
     font-size: 10px;
+    font-weight: 700;
     padding: 4px 8px;
     border-radius: var(--radius-sm);
     background-color: #444;
+    color: #fff;
 }
 
 .statusPillActive {
     composes: statusPill;
     background-color: var(--accent-blue);
+}
+
+.statusPillByok {
+    composes: statusPill;
+    background-color: var(--accent-forest, #10b981);
+    color: #fff;
 }
 
 .balanceMeta {
@@ -53,13 +79,161 @@
     margin-top: 0.5rem;
 }
 
+/* Top-up selector */
+.topupSection {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.topupLabel {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--mid-grey);
+}
+
+.presetRow {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.presetBtn {
+    padding: 8px 6px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+    background: var(--bg-color);
+    color: var(--text-color);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+}
+
+.presetBtnActive {
+    composes: presetBtn;
+    border-color: var(--accent-orange);
+    background: rgba(244, 122, 74, 0.14);
+    color: var(--text-color);
+}
+
+.customTopupRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.customTopupInput {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    background: var(--bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-color);
+    font-size: 1rem;
+    font-family: var(--font-family-mono);
+}
+
+/* Quota bars */
+.quotaList {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 12px;
+}
+
+.quotaItem {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.quotaRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 0.85rem;
+}
+
+.quotaName {
+    color: var(--mid-grey);
+    font-weight: 600;
+}
+
+.quotaNums {
+    font-family: var(--font-family-mono);
+    font-size: 0.8rem;
+    color: var(--text-color);
+}
+
+.progressTrack {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--border-color);
+    overflow: hidden;
+}
+
+.progressFill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent-blue);
+    transition: width 0.2s ease;
+}
+
+.progressFillWarn {
+    composes: progressFill;
+    background: var(--accent-orange);
+}
+
+.progressFillFull {
+    composes: progressFill;
+    background: #ef4444;
+}
+
+/* LLM mode card footer */
+.llmModeBox {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.llmModeRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.85rem;
+}
+
+.llmModeDetail {
+    font-size: 0.8rem;
+    color: var(--mid-grey);
+    line-height: 1.45;
+}
+
+.llmSettingsLink {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 4px;
+    width: 100%;
+}
+
 /* Section heading + coupon field */
 .plansHeader {
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
     gap: 1rem;
-    margin-top: 48px;
+    margin-top: 40px;
     margin-bottom: 24px;
 }
 
@@ -84,7 +258,42 @@
     border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
     color: var(--text-color);
+    font-size: 1rem;
     font-family: var(--font-family-mono);
+}
+
+/* 4-column plan grid */
+.fourPlanGrid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    align-items: stretch;
+}
+
+.planCardInner {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.planCtaWrap {
+    margin-top: auto;
+    padding-top: 16px;
+}
+
+.contactLink {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    text-decoration: none;
+}
+
+@media (hover: hover) {
+    .presetBtn:hover {
+        border-color: var(--mid-grey);
+    }
 }
 
 /* ============================================================
@@ -92,6 +301,18 @@
    ============================================================ */
 
 @media (max-width: 900px) {
+    .summaryGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .fourPlanGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .presetBtn {
+        min-height: var(--touch-target);
+    }
+
     .balanceActionsSpaced > * {
         margin-top: 0.5rem;
     }
@@ -110,18 +331,25 @@
 
     .couponInput {
         width: 100%;
-        /* monospace inputs below 16px zoom on iOS */
         font-size: 1rem;
     }
 }
 
 @media (max-width: 480px) {
+    .fourPlanGrid {
+        grid-template-columns: 1fr;
+    }
+
     .pauseBanner {
         flex-direction: column;
         align-items: flex-start;
         gap: 0.5rem;
         padding: 12px;
         margin-bottom: 1rem;
+    }
+
+    .pauseAction {
+        margin-left: 0;
     }
 
     .plansHeader {

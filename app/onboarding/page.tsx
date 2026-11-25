@@ -3,36 +3,44 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
-import { createTenant, updateSubscription, IUserContext } from '@/lib/api';
+import { createTenant, createCheckoutSession, IUserContext } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import styles from './Onboarding.module.css';
 import FeatureGate from '@/components/FeatureGate';
+import { defaultWorkspacePath, CONTACT_SALES_MAILTO } from '@/lib/features';
 
-type Tier = 'hobby' | 'pro' | 'enterprise';
+type Tier = 'free' | 'pro' | 'scale' | 'custom';
 
 const tiers: { id: Tier; name: string; description: string; badge: string; features: string[] }[] = [
-    { 
-        id: 'hobby', 
-        name: 'Hobby', 
-        description: 'For experimentation and small projects.', 
+    {
+        id: 'free',
+        name: 'Free',
+        description: 'Start building with $5 one-time starter credits or your own LLM key.',
         badge: '$0/mo',
-        features: ['1 Agent', 'Platform Credits Only', 'Public Community Skills', 'Standard Support']
+        features: ['$5 starter credits (one-time)', '2,500 writes & 10,000 reads / mo', 'Bring Your Own Key (BYOK)', '2 API keys'],
     },
-    { 
-        id: 'pro', 
-        name: 'Professional', 
-        description: 'Powerful AI for growing teams.', 
-        badge: '$49/mo',
-        features: ['5 Agents', 'Bring Your Own Key (BYOK)', 'S3 Persistent Memory', 'Priority Support']
+    {
+        id: 'pro',
+        name: 'Pro',
+        description: 'For indie products and teams shipping stateful agents.',
+        badge: '$20/mo',
+        features: ['$20/mo platform credits (carryover)', '25,000 writes & 100,000 reads / mo', 'Bring Your Own Key (BYOK)', '10 API keys'],
     },
-    { 
-        id: 'enterprise', 
-        name: 'Enterprise', 
-        description: 'Scalable infrastructure for large agent fleets.', 
-        badge: 'Custom',
-        features: ['Unlimited Agents', 'Dedicated Cluster', 'Advanced Security', 'Dedicated Account Manager']
+    {
+        id: 'scale',
+        name: 'Scale',
+        description: 'Production-scale memory throughput and unlimited connections.',
+        badge: '$199/mo',
+        features: ['$199/mo platform credits (carryover)', '250,000 writes & 1,000,000 reads / mo', 'Bring Your Own Key (BYOK)', 'Unlimited API keys'],
+    },
+    {
+        id: 'custom',
+        name: 'Custom',
+        description: 'Dedicated VPC/on-prem deployment, custom quotas, and SLA.',
+        badge: 'Contact Us',
+        features: ['Custom monthly quotas', 'Dedicated VPC or on-premise', 'Custom SLA & security review', 'Dedicated support'],
     },
 ];
 
@@ -43,7 +51,7 @@ function OnboardingPageContent() {
 
     const [step, setStep] = useState(0);
     const [orgName, setOrgName] = useState('');
-    const [selectedTier, setSelectedTier] = useState<Tier>('hobby');
+    const [selectedTier, setSelectedTier] = useState<Tier>('free');
     const [tenantId, setTenantId] = useState('');
     const [loading, setLoading] = useState(false);
 
@@ -53,17 +61,12 @@ function OnboardingPageContent() {
         try {
             const tenant = await createTenant({ name: orgName });
             setTenantId(tenant.tenantId);
-            // Adopt the re-issued token, not just the tenantId. Patching the
-            // user object alone left the original JWT in place, and that JWT
-            // has no tenantId — so every subsequent call to a tenant-scoped
-            // route (subscription, secrets, agents) failed with "Your account
-            // is not attached to a tenant".
             if (tenant.token) {
                 persistAuth(tenant.token, { ...user, tenantId: tenant.tenantId } as IUserContext);
             } else {
                 updateUser({ tenantId: tenant.tenantId });
             }
-            toast('Organization created', 'success');
+            toast('Organization created with $5 starter credits', 'success');
             setStep(1);
         } catch {
             toast('Failed to create organization', 'error');
@@ -73,13 +76,27 @@ function OnboardingPageContent() {
     };
 
     const handleTierSelect = async () => {
+        const dest = defaultWorkspacePath();
+        if (selectedTier === 'free') {
+            toast('Welcome to OpenLoft!', 'success');
+            router.push(dest);
+            return;
+        }
+        if (selectedTier === 'custom') {
+            window.location.href = CONTACT_SALES_MAILTO;
+            router.push(dest);
+            return;
+        }
         setLoading(true);
         try {
-            await updateSubscription(tenantId, selectedTier);
-            toast('Setup complete! Welcome to OpenLoft.', 'success');
-            router.push('/dashboard');
+            const { url } = await createCheckoutSession(tenantId, {
+                type: 'subscription',
+                tier: selectedTier,
+            });
+            window.location.href = url;
         } catch {
-            toast('Failed to save plan selection', 'error');
+            toast('Checkout is unavailable right now — starting on Free plan.', 'error');
+            router.push(dest);
         } finally {
             setLoading(false);
         }

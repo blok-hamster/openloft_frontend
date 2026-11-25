@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import { isAccountAreaEnabled } from '@/lib/features';
+import { isAccountAreaEnabled, defaultWorkspacePath, FEATURES } from '@/lib/features';
 import styles from './Landing.module.css';
 
 const links = [
@@ -73,7 +73,9 @@ export default function Header() {
                 {/* Desktop actions */}
                 <div className={`${styles.navActions} ${accountEnabled ? '' : styles.navActionsHidden}`}>
                     {accountEnabled && isAuthenticated ? (
-                        <Link href="/dashboard" className="btn-primary">Dashboard</Link>
+                        <Link href={defaultWorkspacePath()} className="btn-primary">
+                            {FEATURES.hostedHarness ? 'Dashboard' : 'Memory Console'}
+                        </Link>
                     ) : (
                         <>
                             <Link href="/auth/login" className="btn-secondary">Sign In</Link>
@@ -110,7 +112,9 @@ export default function Header() {
                     {accountEnabled && (
                     <div className={styles.mobileNavActions}>
                         {isAuthenticated ? (
-                            <Link href="/dashboard" className="btn-primary" onClick={() => setOpen(false)}>Dashboard</Link>
+                            <Link href={defaultWorkspacePath()} className="btn-primary" onClick={() => setOpen(false)}>
+                                {FEATURES.hostedHarness ? 'Dashboard' : 'Memory Console'}
+                            </Link>
                         ) : (
                             <>
                                 <Link href="/auth/login" className="btn-secondary" onClick={() => setOpen(false)}>Sign In</Link>

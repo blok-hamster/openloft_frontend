@@ -36,6 +36,7 @@ import { HARNESS_NAMES } from '@/components/dashboard/AgentTypeSelector';
 import ConfirmDestructiveAction from '@/components/dashboard/ConfirmDestructiveAction';
 import AdminAnalyticsTab from '@/components/admin/AdminAnalyticsTab';
 import AdminMemoryTab from '@/components/admin/AdminMemoryTab';
+import { FEATURES } from '@/lib/features';
 import styles from '@/components/admin/Admin.module.css';
 
 type AdminTab = 'analytics' | 'memory' | 'fleet' | 'tenants';
@@ -81,11 +82,12 @@ export default function AdminPage() {
     const loadData = useCallback(async () => {
         /* allSettled: one failed Promise.all used to blank all datasets
            — the still-good tables rendered transient, false empty rows while
-           a single dead endpoint took the whole page down. */
+           a single dead endpoint took the whole page down. Skip agent fleet
+           probes entirely when hosted agent deployment is flagged off. */
         const [healthR, tenantsR, agentsR, couponsR, memoryR, analyticsR] = await Promise.allSettled([
-            getFleetHealth(),
+            FEATURES.hostedHarness ? getFleetHealth() : Promise.resolve(null),
             getTenants(),
-            adminGetAllAgents(),
+            FEATURES.hostedHarness ? adminGetAllAgents() : Promise.resolve([]),
             getCoupons(),
             adminGetMemoryAccounts(),
             adminGetAnalyticsOverview(analyticsRange),
@@ -97,7 +99,9 @@ export default function AdminPage() {
         setMemoryAccounts(memoryR.status === 'fulfilled' ? memoryR.value : null);
         setAnalytics(analyticsR.status === 'fulfilled' ? analyticsR.value : null);
 
-        const settled = [healthR, tenantsR, agentsR, couponsR, memoryR, analyticsR];
+        const settled = FEATURES.hostedHarness
+            ? [healthR, tenantsR, agentsR, couponsR, memoryR, analyticsR]
+            : [tenantsR, couponsR, memoryR, analyticsR];
         const failed = settled.filter((r) => r.status === 'rejected').length;
         if (failed === settled.length) toast('Failed to load admin data', 'error');
         else if (failed > 0) toast('Some admin data failed to load — reload to retry', 'error');
@@ -278,7 +282,7 @@ export default function AdminPage() {
     const tabs: Array<{ id: AdminTab; label: string; count?: number }> = [
         { id: 'analytics', label: 'Analytics' },
         { id: 'memory', label: 'Memory Accounts', count: memoryAccounts?.summary.totalAccounts },
-        { id: 'fleet', label: 'Fleet & Agents', count: agents.length },
+        ...(FEATURES.hostedHarness ? [{ id: 'fleet' as const, label: 'Fleet & Agents', count: agents.length }] : []),
         { id: 'tenants', label: 'Tenants & Coupons', count: tenants.length },
     ];
 
@@ -646,7 +650,7 @@ export default function AdminPage() {
                                     label="Target Tier"
                                     value={couponForm.tier}
                                     onChange={(e) => setCouponForm({ ...couponForm, tier: e.target.value })}
-                                    options={[{ value: 'pro', label: 'Pro' }, { value: 'enterprise', label: 'Enterprise' }]}
+                                    options={[{ value: 'pro', label: 'Pro ($20/mo)' }, { value: 'scale', label: 'Scale ($199/mo)' }]}
                                 />
 
                                 <div className={styles.formRow}>

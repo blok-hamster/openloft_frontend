@@ -1,31 +1,80 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useAuth } from '@/lib/AuthContext';
-import { getBilling, type IBillingSummary } from '@/lib/api';
+import {
+    createCheckoutSession,
+    createPortalSession,
+    getBilling,
+    type IBillingSummary,
+} from '@/lib/api';
+import { CONTACT_SALES_MAILTO, FEATURES } from '@/lib/features';
 import { useToast } from '@/components/ui/Toast';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import SkeletonLoader from '@/components/ui/SkeletonLoader';
 import styles from '@/components/dashboard/Dashboard.module.css';
 import bill from './Billing.module.css';
-import { CreditCard, Zap, Shield, Crown, TrendingDown, Clock, AlertCircle } from 'lucide-react';
+import {
+    Activity,
+    AlertCircle,
+    Building2,
+    Clock,
+    CreditCard,
+    KeyRound,
+    Mail,
+    Rocket,
+    Shield,
+    Sparkles,
+    TrendingDown,
+} from 'lucide-react';
+
+const TOPUP_PRESETS = [10, 25, 50, 100] as const;
+
+type CanonicalTier = 'free' | 'pro' | 'scale' | 'custom';
+
+function normalizeTier(tier: string | undefined | null): CanonicalTier {
+    switch ((tier ?? '').trim().toLowerCase()) {
+        case 'pro':
+        case 'hobby':
+            return 'pro';
+        case 'scale':
+            return 'scale';
+        case 'custom':
+        case 'enterprise':
+        case 'enterprise_sales':
+            return 'custom';
+        default:
+            return 'free';
+    }
+}
+
+function progressBarClass(used: number, limit: number | null): string {
+    if (!limit || limit <= 0) return bill.progressFill;
+    const pct = (used / limit) * 100;
+    if (pct >= 100) return bill.progressFillFull;
+    if (pct >= 80) return bill.progressFillWarn;
+    return bill.progressFill;
+}
+
+function progressPercent(used: number, limit: number | null): number {
+    if (!limit || limit <= 0) return 0;
+    return Math.min(100, Math.round((used / limit) * 100));
+}
 
 export default function BillingPage() {
     const { user } = useAuth();
     const { toast } = useToast();
     const [billing, setBilling] = useState<IBillingSummary | null>(null);
     const [loading, setLoading] = useState(true);
-    /* Load failure is a state, not a console line: billing numbers govern
-       real spend, so a silent blank page was never acceptable (they got a
-       toast and a frozen skeleton at best, a TypeError at worst). */
     const [loadError, setLoadError] = useState(false);
     const [updating, setUpdating] = useState<string | null>(null);
+    const [topupLoading, setTopupLoading] = useState(false);
+    const [topupAmount, setTopupAmount] = useState<number>(25);
+    const [customAmount, setCustomAmount] = useState<string>('');
     const [isManageLoading, setIsManageLoading] = useState(false);
-
     const [couponCode, setCouponCode] = useState('');
-
-    const isDev = process.env.NEXT_PUBLIC_NODE_ENV === 'dev';
 
     const loadBilling = async () => {
         if (!user?.tenantId) return;
@@ -47,35 +96,54 @@ export default function BillingPage() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user?.tenantId]);
 
-    const handleUpgrade = async (tier: string) => {
+    const handleUpgrade = async (tier: 'pro' | 'scale') => {
         if (!user?.tenantId) return;
         setUpdating(tier);
         try {
-            const importApi = await import('@/lib/api');
-            const { url } = await importApi.createCheckoutSession(user.tenantId, {
+            const { url } = await createCheckoutSession(user.tenantId, {
                 type: 'subscription',
-                tier: tier as 'hobby' | 'pro' | 'enterprise',
-                couponCode: couponCode.trim() || undefined
+                tier,
+                couponCode: couponCode.trim() || undefined,
             });
             window.location.href = url;
-        } catch {
-            toast('Failed to initiate checkout', 'error');
+        } catch (err: unknown) {
+            const msg =
+                (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+                'Failed to initiate checkout';
+            toast(msg, 'error');
         } finally {
             setUpdating(null);
         }
     };
 
+    const effectiveTopupAmount = customAmount.trim()
+        ? Math.floor(Number(customAmount))
+        : topupAmount;
+
     const handleTopUp = async () => {
         if (!user?.tenantId) return;
+        if (
+            !Number.isFinite(effectiveTopupAmount) ||
+            effectiveTopupAmount < 5 ||
+            effectiveTopupAmount > 10_000
+        ) {
+            toast('Enter a credit top-up amount between $5 and $10,000.', 'error');
+            return;
+        }
+        setTopupLoading(true);
         try {
-            const importApi = await import('@/lib/api');
-            const { url } = await importApi.createCheckoutSession(user.tenantId, {
+            const { url } = await createCheckoutSession(user.tenantId, {
                 type: 'topup',
-                amount: 10 // Default top-up amount
+                amount: effectiveTopupAmount,
             });
             window.location.href = url;
-        } catch {
-            toast('Failed to initiate top-up', 'error');
+        } catch (err: unknown) {
+            const msg =
+                (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+                'Failed to initiate credit top-up';
+            toast(msg, 'error');
+        } finally {
+            setTopupLoading(false);
         }
     };
 
@@ -83,8 +151,7 @@ export default function BillingPage() {
         if (!user?.tenantId) return;
         setIsManageLoading(true);
         try {
-            const importApi = await import('@/lib/api');
-            const { url } = await importApi.createPortalSession(user.tenantId);
+            const { url } = await createPortalSession(user.tenantId);
             window.location.href = url;
         } catch {
             toast('Failed to open billing portal', 'error');
@@ -105,8 +172,6 @@ export default function BillingPage() {
         );
     }
 
-    /* Billing governs real spend — a render crash or silent blank here is
-       worse than an honest failed state with a way back in. */
     if (loadError) {
         return (
             <div className={styles.billingContainer}>
@@ -125,101 +190,220 @@ export default function BillingPage() {
         );
     }
 
+    const currentTier: CanonicalTier =
+        billing?.canonicalTier ?? normalizeTier(billing?.subscriptionTier);
+    const isByok = billing?.memoryLlmMode === 'byok';
+    const monthly = billing?.monthlyUsage;
+    const stripeAvailable = billing?.stripeConfigured !== false;
+
     const plans = [
         {
-            id: 'hobby',
-            name: 'Hobby',
+            id: 'free' as const,
+            name: 'Free',
+            price: '$0',
+            period: '/mo',
+            description: 'Start building with $5 starter credits or bring your own LLM key.',
+            features: [
+                '$5 one-time starter credits',
+                '2,500 memory writes / mo',
+                '10,000 memory reads / mo',
+                'Up to 2 active API keys',
+                'Bring Your Own Key (BYOK) included',
+            ],
+            icon: <Sparkles size={22} />,
+            color: 'var(--mid-grey)',
+            popular: false,
+            selfServe: false,
+            isCustom: false,
+        },
+        {
+            id: 'pro' as const,
+            name: 'Pro',
             price: '$20',
             period: '/mo',
-            description: 'For experimentation and small projects.',
-            features: ['1 Agent', 'Platform Credits ($20/mo)', 'Public Community Skills', 'Standard Support'],
-            icon: <Zap size={24} />,
-            color: 'var(--mid-grey)'
-        },
-        {
-            id: 'pro',
-            name: 'Professional',
-            price: '$50',
-            period: '/mo',
-            description: 'Powerful AI for growing teams.',
-            features: ['5 Agents', 'Platform Credits ($50/mo)', 'Bring Your Own Key (BYOK)', 'S3 Persistent Memory', 'Priority Support'],
-            icon: <Shield size={24} />,
+            description: 'For indie products and teams shipping stateful AI agents.',
+            features: [
+                '$20/mo platform credits (carryover)',
+                '25,000 memory writes / mo',
+                '100,000 memory reads / mo',
+                'Up to 10 active API keys',
+                'BYOK ($0 credit debit) + cost-plus credits',
+            ],
+            icon: <Shield size={22} />,
             color: 'var(--accent-blue)',
-            popular: true
+            popular: true,
+            selfServe: true,
+            isCustom: false,
         },
         {
-            id: 'enterprise',
-            name: 'Enterprise',
-            price: '$500',
+            id: 'scale' as const,
+            name: 'Scale',
+            price: '$199',
             period: '/mo',
-            description: 'Scalable infrastructure for large agent fleets.',
-            features: ['Unlimited Agents', 'Platform Credits ($500/mo)', 'Dedicated Cluster', 'Advanced Security', 'Dedicated Account Manager'],
-            icon: <Crown size={24} />,
-            color: '#a855f7'
-        }
+            description: 'Production-scale memory throughput and unlimited keys.',
+            features: [
+                '$199/mo platform credits (carryover)',
+                '250,000 memory writes / mo',
+                '1,000,000 memory reads / mo',
+                'Unlimited API keys',
+                'Priority support + BYOK included',
+            ],
+            icon: <Rocket size={22} />,
+            color: 'var(--accent-orange)',
+            popular: false,
+            selfServe: true,
+            isCustom: false,
+        },
+        {
+            id: 'custom' as const,
+            name: 'Custom',
+            price: 'Custom',
+            period: '',
+            description: 'Dedicated VPC or on-premise deployment with tailored quotas and SLA.',
+            features: [
+                'Custom monthly write & read quotas',
+                'Dedicated VPC / on-premise / air-gapped',
+                'Custom SLA & security review',
+                'Volume credit pricing or BYOK',
+                'Dedicated solutions engineer',
+            ],
+            icon: <Building2 size={22} />,
+            color: '#a855f7',
+            popular: false,
+            selfServe: false,
+            isCustom: true,
+        },
     ];
 
     return (
         <div className={styles.billingContainer}>
-            {/* Shared surface: both the agent and memory sidebars link here.
-                The subscription, credit balance and Stripe portal below are
-                the tenant's, not the agent product's — agent runs and memory
-                usage draw from the same balance. */}
             <header className={styles.dashboardHeader}>
                 <div className={styles.headerLeft}>
-                    <h1 className={styles.headerTitle}>Billing & Plan</h1>
-                    <p className={styles.headerSubtitle}>One plan and credit balance, shared by your agents and the memory service</p>
+                    <h1 className={styles.headerTitle}>Billing &amp; Plan</h1>
+                    <p className={styles.headerSubtitle}>
+                        {FEATURES.hostedHarness
+                            ? 'One plan and credit balance shared across the memory service and hosted agents.'
+                            : 'Manage your Hosted Memory plan, monthly operation quotas, platform credits, and BYOK billing mode.'}
+                    </p>
                 </div>
             </header>
 
-            {billing?.pauseReason && (
-                <div className={bill.pauseBanner}>
-                    <AlertCircle size={20} />
-                    {billing.pauseReason === 'subscription_expired' && "Your subscription has expired. Please renew to resume your services — agents and memory alike."}
-                    {billing.pauseReason === 'payment_failed' && "Your last payment failed. Please update your payment method. Grace period ends soon."}
-                    {billing.pauseReason === 'payment_failed_grace_expired' && "Your payment failed and grace period has expired. Services paused."}
-                    {billing.pauseReason === 'credit_exhausted' && "You have exhausted your platform credits. Please top up to resume — agents and memory both draw from this balance."}
+            {billing?.memoryPaused && (
+                <div className={bill.pauseBannerDanger} role="alert">
+                    <AlertCircle size={20} aria-hidden />
+                    <span>
+                        Memory access is currently paused by an administrator
+                        {billing.memoryPausedReason ? `: ${billing.memoryPausedReason}` : '.'}
+                    </span>
                 </div>
             )}
 
-            <div className={styles.billingSummaryGrid}>
+            {billing?.pauseReason && (
+                <div className={bill.pauseBanner} role="alert">
+                    <AlertCircle size={20} aria-hidden />
+                    <span>
+                        {billing.pauseReason === 'subscription_expired' &&
+                            'Your subscription has expired. Renew your plan below to resume memory writes and reads.'}
+                        {billing.pauseReason === 'payment_failed' &&
+                            'Your last payment failed. Update your payment method in the Billing Portal to avoid interruption.'}
+                        {billing.pauseReason === 'credits_exhausted' &&
+                            'Your platform credit balance is exhausted. Top up credits below, upgrade your plan, or switch to BYOK in Memory Settings.'}
+                        {billing.pauseReason === 'manual' &&
+                            'Billing is currently paused on this account. Contact support for assistance.'}
+                    </span>
+                    {billing.pauseReason === 'credits_exhausted' && (
+                        <Link href="/memory/settings" className={`btn-secondary ${bill.pauseAction}`}>
+                            Use BYOK
+                        </Link>
+                    )}
+                </div>
+            )}
+
+            <div className={bill.summaryGrid}>
+                {/* Card 1: Credit Balance + Selectable Top-Up */}
                 <Card>
                     <div className={styles.balanceHeader}>
                         <div className={styles.balanceIcon}>
                             <CreditCard size={20} />
                         </div>
-                        <span className={styles.balanceLabel}>Account Balance</span>
-                        {billing?.subscriptionStatus && (
-                            <span className={billing.subscriptionStatus === 'active' ? bill.statusPillActive : bill.statusPill}>
-                                {billing.subscriptionStatus}
-                            </span>
-                        )}
+                        <span className={styles.balanceLabel}>Platform Credits</span>
+                        <span
+                            className={
+                                billing?.subscriptionStatus === 'active'
+                                    ? bill.statusPillActive
+                                    : bill.statusPill
+                            }
+                        >
+                            {currentTier}
+                        </span>
                     </div>
-                    <div className={styles.balanceValue}>${billing?.creditBalance?.toFixed(2)}</div>
-                    {billing?.creditCap != null && billing.creditCap > 0 && (
-                        <div className={bill.balanceMeta}>
-                            Monthly Cap: ${billing.creditCap.toFixed(2)}
-                        </div>
-                    )}
+                    <div className={styles.balanceValue}>
+                        ${(billing?.creditBalance ?? 0).toFixed(2)}
+                    </div>
+                    <div className={bill.balanceMeta}>
+                        {currentTier === 'free'
+                            ? 'Includes $5.00 one-time starter credits'
+                            : billing?.creditCap != null && billing.creditCap > 0
+                                ? `Monthly allocation: $${billing.creditCap.toFixed(2)} (unused credits carry over)`
+                                : 'Unused credits carry over'}
+                    </div>
                     {billing?.billingPeriodEnd && (
                         <div className={bill.balanceMetaSpaced}>
-                            Period ends: {new Date(billing.billingPeriodEnd).toLocaleDateString()}
+                            Next renewal: {new Date(billing.billingPeriodEnd).toLocaleDateString()}
                         </div>
                     )}
-                    <div className={`${styles.balanceActions} ${bill.balanceActionsSpaced}`}>
-                        <Button 
-                            variant="primary" 
-                            fullWidth 
-                            disabled={!isDev && !billing?.stripeCustomerId}
-                            onClick={handleTopUp}
-                            title={!isDev && !billing?.stripeCustomerId ? "Contact support for manual top-up" : ""}
-                        >
-                            Top Up Credits
-                        </Button>
+
+                    <div className={bill.topupSection}>
+                        <span className={bill.topupLabel}>Add Platform Credits (USD)</span>
+                        <div className={bill.presetRow} role="group" aria-label="Credit top-up amount">
+                            {TOPUP_PRESETS.map((amt) => {
+                                const active = !customAmount.trim() && topupAmount === amt;
+                                return (
+                                    <button
+                                        key={amt}
+                                        type="button"
+                                        className={active ? bill.presetBtnActive : bill.presetBtn}
+                                        onClick={() => {
+                                            setTopupAmount(amt);
+                                            setCustomAmount('');
+                                        }}
+                                    >
+                                        ${amt}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <div className={bill.customTopupRow}>
+                            <input
+                                type="number"
+                                min={5}
+                                max={10000}
+                                step={1}
+                                aria-label="Custom top-up amount in USD"
+                                placeholder="Custom $ (min $5)"
+                                value={customAmount}
+                                onChange={(e) => setCustomAmount(e.target.value)}
+                                className={bill.customTopupInput}
+                            />
+                            <Button
+                                variant="primary"
+                                loading={topupLoading}
+                                disabled={!stripeAvailable}
+                                onClick={handleTopUp}
+                                title={!stripeAvailable ? 'Stripe billing is not configured on this deployment' : ''}
+                            >
+                                Top Up ${Number.isFinite(effectiveTopupAmount) && effectiveTopupAmount > 0 ? effectiveTopupAmount : ''}
+                            </Button>
+                        </div>
+                        {!stripeAvailable && (
+                            <p className={styles.devHint}>
+                                <AlertCircle size={12} /> Stripe checkout is not configured on this server.
+                            </p>
+                        )}
                         {billing?.stripeCustomerId && (
-                            <Button 
-                                variant="secondary" 
-                                fullWidth 
+                            <Button
+                                variant="secondary"
+                                fullWidth
                                 loading={isManageLoading}
                                 onClick={handleManageBilling}
                                 className={bill.portalButton}
@@ -227,14 +411,79 @@ export default function BillingPage() {
                                 Manage Billing Portal
                             </Button>
                         )}
-                        {!isDev && !billing?.stripeCustomerId && (
-                            <p className={styles.devHint}>
-                                <AlertCircle size={12} /> Top-up is disabled in production
-                            </p>
-                        )}
                     </div>
                 </Card>
 
+                {/* Card 2: Monthly Memory Operations Quotas */}
+                <Card>
+                    <div className={styles.balanceHeader}>
+                        <div className={styles.balanceIcon}>
+                            <Activity size={20} />
+                        </div>
+                        <span className={styles.balanceLabel}>Monthly Quotas</span>
+                        {monthly?.month && <span className={bill.statusPill}>{monthly.month}</span>}
+                    </div>
+                    <div className={bill.quotaList}>
+                        <div className={bill.quotaItem}>
+                            <div className={bill.quotaRow}>
+                                <span className={bill.quotaName}>Memory Writes</span>
+                                <span className={bill.quotaNums}>
+                                    {(monthly?.writes ?? 0).toLocaleString()} /{' '}
+                                    {monthly?.writeLimit != null ? monthly.writeLimit.toLocaleString() : 'Unlimited'}
+                                </span>
+                            </div>
+                            <div className={bill.progressTrack}>
+                                <div
+                                    className={progressBarClass(monthly?.writes ?? 0, monthly?.writeLimit ?? null)}
+                                    style={{
+                                        width: `${progressPercent(monthly?.writes ?? 0, monthly?.writeLimit ?? null)}%`,
+                                    }}
+                                />
+                            </div>
+                        </div>
+
+                        <div className={bill.quotaItem}>
+                            <div className={bill.quotaRow}>
+                                <span className={bill.quotaName}>Memory Reads</span>
+                                <span className={bill.quotaNums}>
+                                    {(monthly?.reads ?? 0).toLocaleString()} /{' '}
+                                    {monthly?.readLimit != null ? monthly.readLimit.toLocaleString() : 'Unlimited'}
+                                </span>
+                            </div>
+                            <div className={bill.progressTrack}>
+                                <div
+                                    className={progressBarClass(monthly?.reads ?? 0, monthly?.readLimit ?? null)}
+                                    style={{
+                                        width: `${progressPercent(monthly?.reads ?? 0, monthly?.readLimit ?? null)}%`,
+                                    }}
+                                />
+                            </div>
+                        </div>
+
+                        <div className={bill.quotaItem}>
+                            <div className={bill.quotaRow}>
+                                <span className={bill.quotaName}>Active API Keys</span>
+                                <span className={bill.quotaNums}>
+                                    {(monthly?.activeApiKeys ?? 0).toLocaleString()} /{' '}
+                                    {monthly?.apiKeyLimit != null ? monthly.apiKeyLimit.toLocaleString() : 'Unlimited'}
+                                </span>
+                            </div>
+                            <div className={bill.progressTrack}>
+                                <div
+                                    className={progressBarClass(monthly?.activeApiKeys ?? 0, monthly?.apiKeyLimit ?? null)}
+                                    style={{
+                                        width: `${progressPercent(monthly?.activeApiKeys ?? 0, monthly?.apiKeyLimit ?? null)}%`,
+                                    }}
+                                />
+                            </div>
+                        </div>
+                    </div>
+                    <p className={bill.balanceMeta} style={{ marginTop: 14 }}>
+                        Quotas reset on the 1st of each UTC month and apply to both Platform Credits and BYOK.
+                    </p>
+                </Card>
+
+                {/* Card 3: Usage Forecast & Active LLM Engine */}
                 <Card>
                     <div className={styles.burnHeader}>
                         <div className={styles.burnIcon}>
@@ -243,14 +492,52 @@ export default function BillingPage() {
                         <span className={styles.balanceLabel}>Usage Forecast</span>
                     </div>
                     <div className={styles.burnRate}>
-                        Approx. <strong>${billing?.burnRate?.toFixed(2)}</strong> / day
+                        Approx. <strong>${(billing?.burnRate ?? 0).toFixed(2)}</strong> / day
                     </div>
                     <div className={styles.timeRemaining}>
                         <Clock size={16} />
                         {/* != null covers the loaded-but-missing case AND the
                             pre-load null — === null once crashed the page
                             because `undefined !== null` is true. */}
-                        <span>Estimated <strong>{billing?.estimatedDaysRemaining != null ? `${billing.estimatedDaysRemaining} days` : 'Unlimited'}</strong> remaining</span>
+                        <span>
+                            Estimated{' '}
+                            <strong>
+                                {billing?.estimatedDaysRemaining != null
+                                    ? `${billing.estimatedDaysRemaining} days`
+                                    : 'Unlimited'}
+                            </strong>{' '}
+                            remaining
+                        </span>
+                    </div>
+
+                    <div className={bill.llmModeBox}>
+                        <div className={bill.llmModeRow}>
+                            <span className={bill.quotaName}>Memory LLM Engine</span>
+                            <span className={isByok ? bill.statusPillByok : bill.statusPill}>
+                                {isByok ? 'BYOK Active' : 'Platform Credits'}
+                            </span>
+                        </div>
+                        <div className={bill.llmModeDetail}>
+                            {isByok ? (
+                                <>
+                                    Using <strong>{billing?.memoryLlmProvider}/{billing?.memoryLlmModel}</strong>{' '}
+                                    (••••{billing?.memoryLlmKeyLast4 ?? 'saved'}). <strong>$0.00</strong>{' '}
+                                    OpenLoft credits debited per write.
+                                </>
+                            ) : (
+                                <>
+                                    Billed from platform credits at transparent provider cost + 35%.
+                                    Switch to BYOK anytime to bill extraction directly to your LLM provider.
+                                </>
+                            )}
+                        </div>
+                        <Link
+                            href="/memory/settings"
+                            className={`btn-secondary ${bill.llmSettingsLink}`}
+                        >
+                            <KeyRound size={14} aria-hidden />
+                            {isByok ? 'Manage BYOK Key' : 'Configure BYOK Key'}
+                        </Link>
                     </div>
                 </Card>
             </div>
@@ -258,52 +545,102 @@ export default function BillingPage() {
             <div className={bill.plansHeader}>
                 <h2 className={`${styles.sectionHeader} ${bill.plansTitle}`}>Available Plans</h2>
                 <div className={bill.couponRow}>
-                    <label className={bill.couponLabel} htmlFor="coupon-code">Have a Coupon Code?</label>
+                    <label className={bill.couponLabel} htmlFor="coupon-code">
+                        Have a Coupon Code?
+                    </label>
                     <input
                         id="coupon-code"
                         type="text"
                         value={couponCode}
-                        onChange={e => setCouponCode(e.target.value)}
+                        onChange={(e) => setCouponCode(e.target.value)}
                         placeholder="e.g. OPENLOFT-XXXXX"
                         className={bill.couponInput}
                     />
                 </div>
             </div>
 
-            <div className={styles.planGrid}>
-                {plans.map((plan) => (
-                    <Card key={plan.id} className={billing?.subscriptionTier === plan.id ? styles.activePlanCard : ''}>
-                        {plan.popular && <div className={styles.popularBadge}>Most Popular</div>}
-                        <div className={styles.planHeader}>
-                            <div className={styles.planIcon} style={{ color: plan.color }}>{plan.icon}</div>
-                            <div>
-                                <h3 className={styles.planName}>{plan.name}</h3>
-                                <div className={styles.planPrice}>
-                                    <span className={styles.priceAmount}>{plan.price}</span>
-                                    {plan.period && <span className={styles.pricePeriod}>{plan.period}</span>}
+            <div className={bill.fourPlanGrid}>
+                {plans.map((plan) => {
+                    const isCurrent = currentTier === plan.id;
+                    return (
+                        <Card key={plan.id} className={isCurrent ? styles.activePlanCard : ''}>
+                            <div className={bill.planCardInner}>
+                                {plan.popular && (
+                                    <div className={styles.popularBadge}>Most Popular</div>
+                                )}
+                                <div className={styles.planHeader}>
+                                    <div className={styles.planIcon} style={{ color: plan.color }}>
+                                        {plan.icon}
+                                    </div>
+                                    <div>
+                                        <h3 className={styles.planName}>{plan.name}</h3>
+                                        <div className={styles.planPrice}>
+                                            <span className={styles.priceAmount}>{plan.price}</span>
+                                            {plan.period && (
+                                                <span className={styles.pricePeriod}>{plan.period}</span>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                                <p className={styles.planDesc}>{plan.description}</p>
+                                <ul className={styles.featureList}>
+                                    {plan.features.map((f, i) => (
+                                        <li key={i} className={styles.featureItem}>
+                                            <div className={styles.checkIcon}>✓</div>
+                                            {f}
+                                        </li>
+                                    ))}
+                                </ul>
+
+                                <div className={bill.planCtaWrap}>
+                                    {plan.id === 'custom' ? (
+                                        isCurrent ? (
+                                            <Button
+                                                variant="secondary"
+                                                fullWidth
+                                                disabled
+                                                className={styles.currentPlanBtn}
+                                            >
+                                                Current Plan
+                                            </Button>
+                                        ) : (
+                                            <a
+                                                href={CONTACT_SALES_MAILTO}
+                                                className={`btn-secondary ${bill.contactLink}`}
+                                            >
+                                                <Mail size={14} aria-hidden />
+                                                Contact Us
+                                            </a>
+                                        )
+                                    ) : plan.id === 'free' ? (
+                                        <Button
+                                            variant="secondary"
+                                            fullWidth
+                                            disabled
+                                            className={isCurrent ? styles.currentPlanBtn : ''}
+                                        >
+                                            {isCurrent ? 'Current Plan' : 'Starter Tier'}
+                                        </Button>
+                                    ) : (
+                                        <Button
+                                            variant={isCurrent ? 'secondary' : 'primary'}
+                                            fullWidth
+                                            disabled={isCurrent || updating !== null || !stripeAvailable}
+                                            onClick={() => handleUpgrade(plan.id)}
+                                            className={isCurrent ? styles.currentPlanBtn : ''}
+                                        >
+                                            {updating === plan.id
+                                                ? 'Redirecting…'
+                                                : isCurrent
+                                                    ? 'Current Plan'
+                                                    : `Upgrade to ${plan.name}`}
+                                        </Button>
+                                    )}
                                 </div>
                             </div>
-                        </div>
-                        <p className={styles.planDesc}>{plan.description}</p>
-                        <ul className={styles.featureList}>
-                            {plan.features.map((f, i) => (
-                                <li key={i} className={styles.featureItem}>
-                                    <div className={styles.checkIcon}>✓</div>
-                                    {f}
-                                </li>
-                            ))}
-                        </ul>
-                        <Button
-                            variant={billing?.subscriptionTier === plan.id ? 'secondary' : 'primary'}
-                            fullWidth
-                            disabled={billing?.subscriptionTier === plan.id || updating !== null}
-                            onClick={() => handleUpgrade(plan.id)}
-                            className={billing?.subscriptionTier === plan.id ? styles.currentPlanBtn : ''}
-                        >
-                            {updating === plan.id ? 'Updating...' : billing?.subscriptionTier === plan.id ? 'Current Plan' : 'Select Plan'}
-                        </Button>
-                    </Card>
-                ))}
+                        </Card>
+                    );
+                })}
             </div>
         </div>
     );
