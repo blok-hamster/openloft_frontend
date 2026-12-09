@@ -78,7 +78,7 @@ const RESOURCES = [
         type: 'Source',
         title: 'Repository',
         description:
-            `The engine, under ${FRAMEWORK_LICENCE} (free for non-commercial use). Open an issue or read the implementation.`,
+            `The engine, open source under ${FRAMEWORK_LICENCE}. Open an issue or read the implementation.`,
         icon: Github,
         href: FRAMEWORK_REPO,
         external: true,

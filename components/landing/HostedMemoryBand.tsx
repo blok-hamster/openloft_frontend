@@ -122,9 +122,9 @@ export default function HostedMemoryBand() {
             <div className={styles.container}>
                 <h2 className={styles.title}>Or we run the memory itself</h2>
                 <p className={styles.lede}>
-                    Same engine, operated by us. The framework is free for
-                    non-commercial use under {FRAMEWORK_LICENCE} — this is the tier
-                    where we provision, secure, monitor and support the memory layer for
+                    Same engine, operated by us. The framework is free and open
+                    source under {FRAMEWORK_LICENCE} — this is the tier where we
+                    provision, secure, monitor and support the memory layer for
                     your agents, and the tier where it runs inside your own perimeter.
                 </p>
 

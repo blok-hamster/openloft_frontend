@@ -47,7 +47,7 @@ export const SECTIONS: DocSection[] = [
     blocks: [
       {
         t: 'lead',
-        text: 'NMAFC is a stateful memory layer for LLM agents. It is the engine behind OpenLoft Memory, installable into any Python 3.11–3.13 project via pip — free for non-commercial use under PolyForm Noncommercial 1.0.0.',
+        text: 'NMAFC is an open-source stateful memory layer for LLM agents. It is the engine behind OpenLoft Memory, installable into any Python 3.11–3.13 project via pip — licensed under Apache-2.0.',
       },
       {
         t: 'p',
@@ -72,7 +72,7 @@ export const SECTIONS: DocSection[] = [
         callout: {
           kind: 'note',
           title: 'It is a Python package first',
-          body: 'Install pip install "nmafc[llm]" and import directly from nmafc in any Python project — no repository clone, config file, or OpenLoft account required. PolyForm Noncommercial 1.0.0 covers personal, research, education, non-profit, and government use (it is not OSI-approved; commercial use requires a separate licence).',
+          body: 'Install pip install "nmafc[llm]" and import directly from nmafc in any Python project — no repository clone, config file, or OpenLoft account required. NMAFC is open source under Apache-2.0 (free for personal and commercial use).',
         },
       },
     ],

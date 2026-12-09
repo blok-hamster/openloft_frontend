@@ -50,7 +50,7 @@ const announcedHarnesses = (Object.keys(HARNESS_STATUS) as Array<keyof typeof HA
 
 const PRODUCTS = [
     {
-        tag: `Source-available · ${FRAMEWORK_LICENCE}`,
+        tag: `Open source · ${FRAMEWORK_LICENCE}`,
         title: 'NMAFC Memory Framework',
         icon: Brain,
         desc: 'A stateful memory layer for LLM agents (pip install nmafc). It compacts each turn into dated atomic facts, ages unused ones on a decay curve set for the long haul, and retrieves through a fusion of five ranked channels — so context stays small no matter how long the conversation gets.',
@@ -188,9 +188,9 @@ export default function ProductsPage() {
                     <p
                         className={`${styles.heroSubtitle} ${pr.ctaBody}`}
                     >
-                        Free for non-commercial use under {FRAMEWORK_LICENCE} —
-                        commercial licensing is also available. Host an agent or the
-                        memory layer only when you want us to operate it.
+                        Open source under {FRAMEWORK_LICENCE} — free for personal and
+                        commercial use. Host an agent or the memory layer only when
+                        you want us to operate it.
                     </p>
                     <div className={pr.ctaActions}>
                         {/* A link styled as a button, not a button inside a

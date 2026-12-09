@@ -71,7 +71,7 @@ export default function FrameworkBand() {
                     <div>
                         <span className={styles.eyebrow}>
                             <Terminal size={12} aria-hidden />
-                            Source-available · {FRAMEWORK_LICENCE}
+                            Open source · {FRAMEWORK_LICENCE}
                         </span>
 
                         <h2 className={styles.title}>
@@ -173,7 +173,7 @@ export default function FrameworkBand() {
                         <p className={styles.licence}>
                             Benchmark: LoCoMo (Maharana et al., ACL 2024), used under its
                             CC BY-NC 4.0 licence (non-commercial). Software: NMAFC is
-                            free for non-commercial use under {FRAMEWORK_LICENCE}.
+                            open source under {FRAMEWORK_LICENCE}.
                         </p>
                     </div>
                 </div>

@@ -32,33 +32,33 @@ describe('Landing FrameworkBand', () => {
     expect(text).toContain('57.3%');
     expect(text).toContain('963 t');
     expect(text).toContain('CC BY-NC 4.0');
-    expect(text).toContain('PolyForm Noncommercial 1.0.0');
+    expect(text).toContain('Apache-2.0');
     expect(text).toContain('Hermes plugin');
 
     expect(text).not.toMatch(/false premise/i);
-    expect(text).not.toMatch(/apache-2\.0/i);
+    expect(text).not.toMatch(/polyform/i);
   });
 });
 
 describe('ProductsPage licence and package copy', () => {
-  it('shows PolyForm Noncommercial 1.0.0 and pip install nmafc', () => {
+  it('shows Apache-2.0 and pip install nmafc', () => {
     render(<ProductsPage />);
 
     const text = document.body.textContent ?? '';
-    expect(text).toContain('PolyForm Noncommercial 1.0.0');
+    expect(text).toContain('Apache-2.0');
     expect(text).toContain('pip install nmafc');
-    expect(text).not.toMatch(/apache-2\.0/i);
+    expect(text).not.toMatch(/polyform/i);
   });
 });
 
 describe('ResourcesPage licence and integrations', () => {
-  it('references PolyForm Noncommercial 1.0.0 and Hermes plugin', () => {
+  it('references Apache-2.0 and Hermes plugin', () => {
     render(<ResourcesPage />);
 
     const text = document.body.textContent ?? '';
-    expect(text).toContain('PolyForm Noncommercial 1.0.0');
+    expect(text).toContain('Apache-2.0');
     expect(text).toContain('openloft-memory');
-    expect(text).not.toMatch(/apache-2\.0/i);
+    expect(text).not.toMatch(/polyform/i);
   });
 });
 
@@ -75,9 +75,9 @@ describe('Docs content & search', () => {
     expect(text).toContain('loft_recall');
     expect(text).toContain('loft_remember');
     expect(text).toContain('loft_forget');
-    expect(text).toContain('PolyForm Noncommercial 1.0.0');
+    expect(text).toContain('Apache-2.0');
 
-    expect(text).not.toMatch(/apache-2\.0/i);
+    expect(text).not.toMatch(/polyform/i);
     expect(text).not.toMatch(/false premise/i);
     expect(text).not.toContain('uv run --directory /path/to/nmafc');
   });

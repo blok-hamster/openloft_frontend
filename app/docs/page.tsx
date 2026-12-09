@@ -219,8 +219,8 @@ export default function DocsPage() {
           <p className={styles.heroSubtitle}>
             Everything about the OpenLoft platform: the NMAFC Python package, the Hermes
             Agent memory plugin, the agents we host for you, and the hosted memory service.
-            Start with <code className={styles.inlineCode}>pip install nmafc</code> — free
-            for non-commercial use with no OpenLoft account required.
+            Start with <code className={styles.inlineCode}>pip install nmafc</code> — open
+            source under {FRAMEWORK_LICENCE}, with no OpenLoft account required.
           </p>
 
           <a
@@ -341,8 +341,7 @@ export default function DocsPage() {
       <footer className={styles.container}>
         <div className={styles.footer}>
           <p>
-            NMAFC is source-available under {FRAMEWORK_LICENCE} (free for non-commercial
-            use; commercial use requires a separate licence). The Hermes Agent memory
+            NMAFC is open source under {FRAMEWORK_LICENCE}. The Hermes Agent memory
             plugin (<code className={styles.inlineCode}>openloft-memory</code>) is MIT
             licensed. If you would rather not operate the memory backend yourself, OpenLoft
             Memory runs it as a managed, multi-tenant service — see{' '}
