@@ -14,6 +14,7 @@ const links = [
     { href: '/products', label: 'Products' },
     { href: '/resources', label: 'Resources' },
     { href: '/docs', label: 'Docs' },
+    { href: '/blog', label: 'Blog' },
 ];
 
 /** `wide` lines the bar up with the landing page's 1440px column. */
