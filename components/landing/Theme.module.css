@@ -1,0 +1,17 @@
+/* Landing page scope. Light and dark live in app/globals.css. */
+
+.adaptive {
+    /* Side margin for the whole page. It slides from phone to desktop instead
+       of jumping at a breakpoint. */
+    --gutter: clamp(1.25rem, 8.1vw - 1.2rem, 4rem);
+}
+
+/* Colour blocks look the same in both themes, so they pin the tokens. */
+.fixed {
+    --text-primary: #1A1A1A;
+    --off-black: #1A1A1A;
+    --white: #FFFFFF;
+    --border: 1px solid #1A1A1A;
+    --accent-forest: #0A5C3A;
+    --accent-blue: #1A2EE6;
+}

@@ -67,7 +67,7 @@
 .cardIcon {
     width: 48px;
     height: 48px;
-    background: rgba(26, 26, 26, 0.03);
+    background: rgba(var(--ink-rgb), 0.03);
     border-radius: 12px;
     display: flex;
     align-items: center;

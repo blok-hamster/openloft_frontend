@@ -1,7 +1,8 @@
 import Link from 'next/link';
-import { Check, Clock, Monitor } from 'lucide-react';
-import styles from './HarnessBand.module.css';
-import { ProductStatus, HARNESS_STATUS, STATUS_META } from '@/lib/productStatus';
+import styles from './Bands.module.css';
+import theme from './Theme.module.css';
+import StatusTag from './StatusTag';
+import { ProductStatus, HARNESS_STATUS } from '@/lib/productStatus';
 import { FEATURES } from '@/lib/features';
 
 /**
@@ -55,137 +56,82 @@ import { FEATURES } from '@/lib/features';
  * agents are marked Available and the rest Announcing. Nothing on this page
  * claims a deployment that does not exist.
  */
-const AGENTS: Array<{
-    name: string;
-    blurb: string;
-    status: ProductStatus;
-    detail: string;
-}> = [
+const AGENTS: Array<{ name: string; blurb: string; status: ProductStatus }> = [
     {
         name: 'OpenClaw',
-        blurb: 'Plugin ecosystem, A2A agent mesh, skills and MCP servers.',
+        blurb: 'Plugins, skills and MCP servers, with a web UI. Agents can message each other.',
         status: HARNESS_STATUS.openclaw,
-        detail: 'Web UI on a dedicated subdomain',
     },
     {
         name: 'OpenCode',
-        blurb: 'Open-source terminal agent, any LLM provider.',
+        blurb: 'Open-source coding agent. Use your own provider key or platform credits.',
         status: HARNESS_STATUS.opencode,
-        detail: 'Bring your own provider key, or platform credits',
     },
     {
         name: 'Hermes Agent',
-        blurb: 'Self-improving skills, cron scheduling, browser automation.',
+        blurb: 'Skills that improve with use, scheduled jobs and browser automation.',
         status: HARNESS_STATUS.hermes,
-        detail: 'OpenAI-compatible gateway, standalone (no A2A mesh)',
     },
     {
         name: 'Claude Code',
-        blurb: 'Anthropic’s terminal agent, containerised and run on our infrastructure.',
+        blurb: 'Anthropic’s terminal agent, in its own container. Bring your Anthropic key.',
         status: HARNESS_STATUS['claude-code'],
-        detail: 'Bring your own Anthropic key',
     },
     {
         name: 'Codex',
-        blurb: 'OpenAI’s coding agent, headless in its own container.',
+        blurb: 'OpenAI’s coding agent, running headless. Bring your OpenAI key.',
         status: HARNESS_STATUS.codex,
-        detail: 'Bring your own OpenAI key',
     },
     {
         name: 'Gemini CLI',
-        blurb: 'Google’s terminal agent, same hosting and same memory.',
+        blurb: 'Google’s terminal agent. Bring your Google key.',
         status: HARNESS_STATUS['gemini-cli'],
-        detail: 'Bring your own Google key',
     },
 ];
 
 export default function HarnessBand() {
-    const harnessEnabled = FEATURES.hostedHarness;
-    const live = harnessEnabled ? AGENTS.filter((a) => a.status === 'live') : [];
-    const announced = harnessEnabled
-        ? AGENTS.filter((a) => a.status === 'announced')
-        : AGENTS.map((a) => ({ ...a, status: 'announced' as ProductStatus }));
+    const open = FEATURES.hostedHarness;
+    /* With hosting switched off nothing is deployable, whatever the registry
+       says, so every row drops to announced. */
+    const agents = AGENTS.map((a) => (open ? a : { ...a, status: 'announced' as ProductStatus }));
 
     return (
         <section className={styles.band} id="agents">
-            <div className={styles.container}>
-                <h2 className={styles.title}>We host the agents</h2>
-
-                <p className={styles.lede}>
-                    {harnessEnabled
-                        ? 'Pick a harness. We provision it, run it, put it on its own subdomain, and wire it to the same memory as everything else you deploy. You bring an API key; we bring the infrastructure. OpenClaw agents also join the A2A peer mesh; Hermes and OpenCode run standalone. OpenCode can spend your platform credits as well as a key of your own, because it talks to a `baseURL`.'
-                        : 'OpenLoft is focused on the Hosted Memory Service right now — connect Claude Code, Cursor, Hermes, or any custom app over MCP, REST, or OpenAI-compatible endpoints while hosted container harnesses finish rolling out.'}
-                </p>
-
-                {live.length > 0 && (
-                    <>
-                        <p className={styles.groupLabel}>Available now</p>
-                        <div className={styles.grid}>
-                            {live.map((agent) => (
-                                <AgentCard key={agent.name} {...agent} />
-                            ))}
-                        </div>
-                    </>
-                )}
-
-                <p className={styles.groupLabel}>{harnessEnabled ? 'Announced' : 'Planned hosted harnesses'}</p>
-                <div className={styles.grid}>
-                    {announced.map((agent) => (
-                        <AgentCard key={agent.name} {...agent} />
-                    ))}
+            <div className={styles.split}>
+                <div>
+                    <h2 className={styles.title}>We host the agents</h2>
+                    <p className={styles.lede}>
+                        {open
+                            ? 'Pick an agent and bring an API key. We run it on its own subdomain, already connected to the memory your other agents share.'
+                            : 'Hosted agents are on the way. You can connect the agent you already run to OpenLoft memory today, over MCP or REST.'}
+                    </p>
+                    <div className={styles.actions}>
+                        <Link href="/docs" className="btn-primary">Connect your agent</Link>
+                    </div>
                 </div>
 
-                <div className={styles.ide}>
-                    <Monitor size={18} aria-hidden />
-                    <p className={styles.ideBody}>
-                        <strong>Using a desktop editor?</strong> Cursor, Windsurf and
-                        VS Code cannot be hosted — they are applications on your
-                        machine. They read the same memory over MCP, so an IDE session
-                        and a hosted agent see one shared history.{' '}
-                        <Link href="/docs">
-                            One small config block per client, and it has to be launched
-                            from the repo root.
-                        </Link>{' '}
-                        The MCP filename and schema differ by editor, and the server
-                        reads <code>configs/default.toml</code> relative to the working
-                        directory — started anywhere else it silently falls back to
-                        library defaults.
+                <div className={`${styles.block} ${styles.coral} ${theme.fixed}`}>
+                    <h3 className={styles.blockTitle}>Working in Cursor, Windsurf or VS Code?</h3>
+                    <p className={styles.blockBody}>
+                        Editors stay on your machine and read the same memory over MCP. What
+                        you settle in the editor is there when an agent picks up the job.
+                    </p>
+                    <p className={styles.blockNote}>
+                        One config block per editor. <Link href="/docs">Set it up</Link>
                     </p>
                 </div>
-
             </div>
+
+            <h3 className={styles.subhead}>{open ? 'Agents' : 'Planned agents'}</h3>
+            <dl className={styles.rows}>
+                {agents.map((a) => (
+                    <div key={a.name}>
+                        <dt>{a.name}</dt>
+                        <dd>{a.blurb}</dd>
+                        <dd><StatusTag status={a.status} /></dd>
+                    </div>
+                ))}
+            </dl>
         </section>
-    );
-}
-
-function AgentCard({
-    name,
-    blurb,
-    status,
-    detail,
-}: {
-    name: string;
-    blurb: string;
-    status: ProductStatus;
-    detail: string;
-}) {
-    const live = status === 'live';
-    const Badge = live ? Check : Clock;
-
-    return (
-        <div className={live ? styles.cardLive : styles.card}>
-            <div className={styles.cardHead}>
-                <h3 className={styles.cardName}>{name}</h3>
-                <span
-                    className={live ? styles.badgeLive : styles.badgeAnnounced}
-                    title={live ? STATUS_META[status].title : 'Announced. Not yet selectable in the dashboard.'}
-                >
-                    <Badge size={10} aria-hidden />
-                    {STATUS_META[status].label}
-                </span>
-            </div>
-            <p className={styles.cardBlurb}>{blurb}</p>
-            <p className={styles.cardDetail}>{detail}</p>
-        </div>
     );
 }

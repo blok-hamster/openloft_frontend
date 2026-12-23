@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import { ArrowRight, Check, Clock, Server, Wrench } from 'lucide-react';
-import styles from './HostedMemoryBand.module.css';
+import styles from './Bands.module.css';
+import theme from './Theme.module.css';
+import StatusTag from './StatusTag';
 import { isAccountAreaEnabled, FRAMEWORK_LICENCE } from '@/lib/features';
-import { ProductStatus, STATUS_META, DEPLOYMENT_STATUS } from '@/lib/productStatus';
+import { ProductStatus, DEPLOYMENT_STATUS } from '@/lib/productStatus';
 
 /**
  * The hosted memory tier.
@@ -51,67 +52,36 @@ import { ProductStatus, STATUS_META, DEPLOYMENT_STATUS } from '@/lib/productStat
  * ---------------------------------------------------------------------------
  */
 
-const FORMATS: Array<{
-    name: string;
-    blurb: string;
-    status: ProductStatus;
-    points: string[];
-    note: string;
-}> = [
+const FORMATS: Array<{ name: string; blurb: string; status: ProductStatus }> = [
     {
-        name: 'Managed',
-        blurb: 'Multi-tenant, run by us. One key per tenant, isolated by construction.',
+        name: 'Managed by us',
+        blurb: 'One isolated store per customer. Bring your own LLM key or use platform credits.',
         status: DEPLOYMENT_STATUS.managed,
-        points: [
-            'No vector database to provision',
-            'Bring your own LLM key, or use platform credits',
-            'One key per tenant, so an unprovisioned tenant gets a 503 rather than a cross-tenant read',
-            'Local embedding option — vectors stay in-region, but conversation turns still reach your LLM provider',
-        ],
-        note: 'Built and tested, not yet deployed. The last point is the honest limit of the local embedding option: embedding vectors in-region does not keep turn content in-region, because extraction fuses the generation call and the turn text goes to the provider. In-region content requires the air-gapped format below, which does not exist yet.',
     },
     {
-        name: 'Your VPC',
-        blurb: 'Managed Helm charts for EKS, GKE and AKS, in your cloud account.',
+        name: 'Your cloud',
+        blurb: 'The same engine in your own AWS, Google Cloud or Azure account.',
         status: DEPLOYMENT_STATUS.vpc,
-        points: [
-            'No chart in the repository yet',
-            'Your network, your account',
-            'Intended to run the same engine build',
-        ],
-        note: 'There is no backend/charts/ directory. When it exists it will deploy the same engine, but nothing deployable is here to point at.',
     },
     {
         name: 'On-premise',
-        blurb: 'A container bundle running next to your own inference — vLLM, Ollama.',
+        blurb: 'Next to your own inference servers, with nothing leaving the building.',
         status: DEPLOYMENT_STATUS['on-premise'],
-        points: [
-            'No appliance or bundle exists yet',
-            'Target property: nothing leaves the building',
-            'Target property: air-gap installable',
-        ],
-        note: 'No bundle has been cut. The two properties above are the intent, not something you can install today.',
     },
     {
-        name: 'Air-gapped / classified',
-        blurb: 'Zero network egress. Local embeddings, local models, offline bundle.',
+        name: 'Air-gapped',
+        blurb: 'Local models, local embeddings and an offline install, for regulated work.',
         status: DEPLOYMENT_STATUS['air-gapped'],
-        points: [
-            'No offline bundle exists yet',
-            'No verified no-egress build exists yet',
-            'Intended for defence and regulated work',
-        ],
-        note: 'Zero egress is the property the other formats cannot offer, and it is precisely the one with no build behind it. Treat this as a commitment, not a product.',
     },
 ];
 
 const CONTROLS: Array<{ label: string; state: ProductStatus }> = [
-    { label: 'Tenant isolation by credential', state: DEPLOYMENT_STATUS.managed },
-    { label: 'Bounded per-tenant resources', state: DEPLOYMENT_STATUS.managed },
-    { label: 'SSO / OIDC and role-based access', state: 'committed' },
-    { label: 'Access audit log with actor identity', state: 'committed' },
-    { label: 'Right-to-erasure with certificate', state: 'committed' },
-    { label: 'Support SLA and named engineer', state: 'committed' },
+    { label: 'Customer data isolated by credential', state: DEPLOYMENT_STATUS.managed },
+    { label: 'Resource limits per customer', state: DEPLOYMENT_STATUS.managed },
+    { label: 'Single sign-on and roles', state: 'committed' },
+    { label: 'Audit log of who read what', state: 'committed' },
+    { label: 'Certified erasure', state: 'committed' },
+    { label: 'Support SLA and a named engineer', state: 'committed' },
 ];
 
 export default function HostedMemoryBand() {
@@ -119,94 +89,56 @@ export default function HostedMemoryBand() {
 
     return (
         <section className={styles.band} id="hosted-memory">
-            <div className={styles.container}>
-                <h2 className={styles.title}>Or we run the memory itself</h2>
-                <p className={styles.lede}>
-                    Same engine, operated by us. The framework is free and open
-                    source under {FRAMEWORK_LICENCE} — this is the tier where we
-                    provision, secure, monitor and support the memory layer for
-                    your agents, and the tier where it runs inside your own perimeter.
-                </p>
-
-                <div className={styles.grid}>
-                    {FORMATS.map((f) => (
-                        <div
-                            key={f.name}
-                            className={STATUS_META[f.status].accent ? styles.cardAccent : styles.card}
-                        >
-                            <div className={styles.cardHead}>
-                                <Server size={15} aria-hidden className={styles.cardIcon} />
-                                <h3 className={styles.cardName}>{f.name}</h3>
-                                <Badge status={f.status} />
-                            </div>
-                            <p className={styles.cardBlurb}>{f.blurb}</p>
-                            <ul className={styles.points}>
-                                {f.points.map((pt) => (
-                                    <li key={pt}>{pt}</li>
-                                ))}
-                            </ul>
-                            <p className={styles.note}>{f.note}</p>
-                        </div>
-                    ))}
+            <div className={styles.split}>
+                <div>
+                    <h2 className={styles.title}>Or we run the memory itself</h2>
+                    <p className={styles.lede}>
+                        The same open-source engine ({FRAMEWORK_LICENCE}), with us looking
+                        after the servers. You get an API key and your agents get a memory.
+                    </p>
+                    <div className={styles.actions}>
+                        {accountEnabled ? (
+                            <>
+                                <Link href="/auth/register" className="btn-primary">Get OpenLoft Memory</Link>
+                                <Link href="/docs#overview" className="btn-secondary">Read the docs</Link>
+                            </>
+                        ) : (
+                            <>
+                                <Link href="/docs" className="btn-primary">Read the docs</Link>
+                                <Link href="/enterprise" className="btn-secondary">Talk to us</Link>
+                            </>
+                        )}
+                    </div>
                 </div>
 
-                <div className={styles.controls}>
-                    <p className={styles.controlsTitle}>Enterprise controls — current state</p>
-                    <ul className={styles.controlList}>
+                <div className={`${styles.block} ${styles.coral} ${theme.fixed}`}>
+                    <h3 className={styles.blockTitle}>Enterprise controls</h3>
+                    <ul className={styles.controls}>
                         {CONTROLS.map((c) => (
                             <li key={c.label}>
-                                <Badge status={c.state} bare />
                                 <span>{c.label}</span>
+                                <StatusTag status={c.state} />
                             </li>
                         ))}
                     </ul>
                 </div>
-
-                <div className={styles.actions}>
-                    {accountEnabled ? (
-                        <>
-                            <Link href="/auth/register" className="btn-primary">
-                                Start on managed memory
-                                <ArrowRight size={15} aria-hidden />
-                            </Link>
-                            <Link href="/docs#overview" className="btn-secondary">
-                                Read the docs
-                            </Link>
-                        </>
-                    ) : (
-                        <>
-                            <Link href="/docs" className="btn-primary">
-                                Read the docs
-                            </Link>
-                            <Link href="/enterprise" className="btn-secondary">
-                                Talk to us about this tier
-                            </Link>
-                        </>
-                    )}
-                </div>
             </div>
+
+            <h3 className={styles.subhead}>Where it can run</h3>
+            <dl className={styles.rows}>
+                {FORMATS.map((f) => (
+                    <div key={f.name}>
+                        <dt>{f.name}</dt>
+                        <dd>{f.blurb}</dd>
+                        <dd><StatusTag status={f.status} /></dd>
+                    </div>
+                ))}
+            </dl>
+
+            <p className={styles.footnote}>
+                With managed memory, conversation text goes to the LLM provider you choose so
+                facts can be extracted from it, even when embeddings are local.
+            </p>
         </section>
-    );
-}
-
-function Badge({ status, bare = false }: { status: ProductStatus; bare?: boolean }) {
-    const meta = STATUS_META[status];
-    const Icon = status === 'live' ? Check : status === 'built' ? Wrench : Clock;
-    const tone = meta.accent ? styles.badgeAccent : styles.badgeMuted;
-
-    if (bare) {
-        return (
-            <span className={meta.accent ? styles.dotAccent : styles.dotMuted} title={meta.title}>
-                <Icon size={10} aria-hidden />
-                <span className={styles.dotLabel}>{meta.bare}</span>
-            </span>
-        );
-    }
-
-    return (
-        <span className={tone} title={meta.title}>
-            <Icon size={10} aria-hidden />
-            {meta.label}
-        </span>
     );
 }

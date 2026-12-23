@@ -103,7 +103,7 @@ export default function TeamSettingsPage() {
         </div>
 
         {error && (
-          <p className={styles.sectionNote} role="alert" style={{ color: '#b91c1c' }}>
+          <p className={styles.sectionNote} role="alert" style={{ color: 'var(--ink-danger)' }}>
             {error}{' '}
             <button type="button" onClick={fetchSettings} className={styles.saveButton}>
               Retry

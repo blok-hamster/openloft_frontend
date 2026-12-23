@@ -1,16 +1,20 @@
 import Header from '@/components/landing/Header';
-import Hero from '@/components/landing/Hero';
+import MemoryStory from '@/components/landing/MemoryStory';
 import ProductSections from '@/components/landing/ProductSections';
+import Closing from '@/components/landing/Closing';
 import styles from '@/components/landing/Landing.module.css';
+import theme from '@/components/landing/Theme.module.css';
 
 export default function LandingPage() {
     return (
-        <main className={styles.landingPage}>
-            <Header />
-            <Hero />
+        <main className={`${styles.landingPage} ${theme.adaptive}`}>
+            <Header wide />
+            {/* Why the memory works the way it does, told by one particle brain. */}
+            <MemoryStory />
             {/* Three products the visitor navigates between:
                 the framework, agents we host, and memory we host. */}
             <ProductSections />
+            <Closing />
         </main>
     );
 }

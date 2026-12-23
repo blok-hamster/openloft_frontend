@@ -22,7 +22,7 @@
 
 .metricCard {
     padding: 1.25rem;
-    border: 1px solid rgba(26, 26, 26, 0.08);
+    border: 1px solid rgba(var(--ink-rgb), 0.08);
     border-radius: 10px;
 }
 
@@ -40,7 +40,7 @@
 .notice {
     margin-top: 2rem;
     padding: 2rem;
-    border: 1px solid rgba(26, 26, 26, 0.08);
+    border: 1px solid rgba(var(--ink-rgb), 0.08);
     border-radius: 12px;
     text-align: center;
     color: var(--text-secondary);

@@ -1,0 +1,242 @@
+/* The three product sections. Each gets exactly one large block of brand
+   colour; everything else is type and rules on the canvas. */
+
+.band {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 5rem var(--gutter) 6rem;
+}
+
+.split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5rem;
+    align-items: center;
+}
+
+.title {
+    font-size: clamp(2.25rem, 4vw, 4rem);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+}
+
+.lede {
+    margin: 1.5rem 0 1rem;
+    max-width: 34rem;
+    font-size: 1rem;
+    line-height: 1.65;
+    letter-spacing: 0;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
+
+.actions > a {
+    min-height: 48px;
+    font-size: 0.8125rem;
+}
+
+.command {
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+/* --------------------------------------------------------- colour block */
+
+.block {
+    border-radius: 2rem;
+    padding: 2.5rem;
+}
+
+.forest {
+    background: var(--accent-forest);
+    color: var(--white);
+}
+
+.coral {
+    background: var(--accent-coral);
+    color: var(--text-primary);
+}
+
+.blockTitle {
+    font-size: var(--font-size-xl);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
+.blockBody,
+.blockNote {
+    margin-top: 1.25rem;
+    letter-spacing: 0;
+}
+
+.blockBody {
+    font-size: 1rem;
+}
+
+.blockNote {
+    font-size: var(--font-size-base);
+}
+
+.blockNote a {
+    font-weight: 700;
+    border-bottom: 1px dotted currentColor;
+}
+
+.results {
+    margin-top: 1.75rem;
+    display: grid;
+    gap: 1.5rem;
+}
+
+.results dt {
+    font-size: var(--font-size-base);
+    margin-bottom: 0.5rem;
+}
+
+.results dd {
+    display: grid;
+    gap: 3px;
+}
+
+.bar {
+    position: relative;
+    display: block;
+    color: var(--white);
+}
+
+.barLead {
+    composes: bar;
+    color: var(--off-black);
+}
+
+.barFill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: #08452c;
+}
+
+.barLead .barFill {
+    background: var(--white);
+}
+
+.barText {
+    position: relative;
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.4rem 0.75rem;
+    font-size: var(--font-size-base);
+}
+
+/* ---------------------------------------------------------------- rows */
+
+.subhead {
+    margin: 5rem 0 1.25rem;
+    font-size: var(--font-size-xl);
+    letter-spacing: -0.02em;
+}
+
+.rows > div {
+    display: grid;
+    grid-template-columns: 16rem 1fr auto;
+    gap: 0.35rem 2rem;
+    align-items: baseline;
+    padding: 1.15rem 0;
+    border-top: var(--border);
+}
+
+.rows > div:last-child {
+    border-bottom: var(--border);
+}
+
+.rows dt {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.rows dd {
+    font-size: 1rem;
+    line-height: 1.55;
+}
+
+.tag {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border: var(--border);
+    border-radius: var(--radius-pill);
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.tagSolid {
+    composes: tag;
+    background: var(--off-black);
+    color: var(--white);
+}
+
+.controls {
+    list-style: none;
+    margin-top: 1.25rem;
+}
+
+.controls li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.7rem 0;
+    font-size: 1rem;
+    line-height: 1.4;
+}
+
+.footnote {
+    margin-top: 2rem;
+    max-width: 48rem;
+    font-size: var(--font-size-sm);
+    letter-spacing: 0;
+}
+
+@media (max-width: 900px) {
+    .band {
+        padding: 3rem var(--gutter) 4rem;
+    }
+
+    .split {
+        grid-template-columns: 1fr;
+        gap: 2.5rem;
+    }
+
+    .block {
+        padding: 1.5rem;
+        border-radius: 1.5rem;
+    }
+
+    .subhead {
+        margin-top: 3.5rem;
+    }
+
+    .rows > div {
+        grid-template-columns: 1fr;
+    }
+
+    .rows dd:last-child:not(:nth-child(2)) {
+        margin-top: 0.35rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .title {
+        font-size: 2rem;
+    }
+
+    .controls li {
+        font-size: 0.875rem;
+    }
+}

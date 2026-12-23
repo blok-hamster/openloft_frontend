@@ -422,7 +422,7 @@
 
 /* Unified table segment divider rows grouping records by `(conversation_id, agent_id)`. */
 .segmentRow td {
-    background: rgba(26, 26, 26, 0.035);
+    background: rgba(var(--ink-rgb), 0.035);
     padding: 0.45rem 0.6rem;
     border-top: var(--border);
     border-bottom: var(--memory-hairline);
@@ -435,7 +435,7 @@
 
 @media (hover: hover) {
     .segmentRowClickable:hover {
-        background: rgba(26, 26, 26, 0.07);
+        background: rgba(var(--ink-rgb), 0.07);
     }
 }
 
@@ -463,7 +463,7 @@
 
 @media (hover: hover) {
     .segmentMobileHeadClickable:hover {
-        background: rgba(26, 26, 26, 0.07);
+        background: rgba(var(--ink-rgb), 0.07);
     }
 }
 
@@ -530,7 +530,7 @@
     padding: 0.45rem 0.65rem;
     border: var(--border-subtle);
     border-radius: var(--radius-sm);
-    background: rgba(26, 26, 26, 0.035);
+    background: rgba(var(--ink-rgb), 0.035);
 }
 
 .sortButton {
@@ -958,7 +958,7 @@
     .stickyFirst tr.segmentRow td:first-child {
         position: static;
         box-shadow: none;
-        background: rgba(26, 26, 26, 0.035);
+        background: rgba(var(--ink-rgb), 0.035);
     }
 
     .statGrid {

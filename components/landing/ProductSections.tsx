@@ -30,7 +30,7 @@
  * markup.
  */
 
-import { useCallback, useLayoutEffect, useMemo, useSyncExternalStore } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 
 import FrameworkBand from './FrameworkBand';
 import HarnessBand from './HarnessBand';
@@ -54,6 +54,8 @@ function readHash(): string {
 }
 
 export default function ProductSections() {
+    const wrapRef = useRef<HTMLDivElement>(null);
+
     // The URL hash is an external store, so it is read as one.
     // useSyncExternalStore rather than useState + useEffect: the server has no
     // window, so reading the hash during render would hydrate differently from
@@ -77,15 +79,25 @@ export default function ProductSections() {
         delete document.documentElement.dataset.productSection;
     }, [active]);
 
+    // The switcher sits below the scroll story, so a deep link has to travel to
+    // it. The browser cannot: the id it wants is not mounted until now. Keyed on
+    // `active` so links followed while already on the page, and Back, land too.
+    useLayoutEffect(() => {
+        if (IDS.includes(window.location.hash.slice(1))) {
+            wrapRef.current?.scrollIntoView?.();
+        }
+    }, [active]);
+
     const select = useCallback((id: string) => {
         // Assigning the hash pushes a history entry, so Back returns to the
         // previous section rather than leaving the page.
         if (window.location.hash.replace(/^#/, '') !== id) {
             window.location.hash = id;
         }
-        // The tab bar is sticky, so a bare anchor jump would tuck the section
-        // title underneath it.
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        // Back to the top of the switcher, not of the page: the story above it
+        // is several screens tall. `scroll-margin-top` clears the header. When
+        // the section changes, the effect above repeats this once it is mounted.
+        wrapRef.current?.scrollIntoView?.();
     }, []);
 
     const Current = useMemo(
@@ -94,7 +106,7 @@ export default function ProductSections() {
     );
 
     return (
-        <div className={styles.wrap}>
+        <div className={styles.wrap} ref={wrapRef}>
             <nav className={styles.tabBar} aria-label="Product sections">
                 {/* Toggle buttons, not a tablist.
 
@@ -110,7 +122,7 @@ export default function ProductSections() {
                     keeps all three in the tab order, which a roving tabindex
                     would have taken away. */}
                 <div className={styles.tabInner}>
-                    {SECTIONS.map((section, i) => {
+                    {SECTIONS.map((section) => {
                         const selected = section.id === active;
                         return (
                             <button
@@ -120,9 +132,6 @@ export default function ProductSections() {
                                 onClick={() => select(section.id)}
                                 className={`${styles.tab} ${selected ? styles.tabActive : ''}`}
                             >
-                                <span className={styles.tabIndex}>
-                                    0{i + 1}
-                                </span>
                                 {section.label}
                             </button>
                         );
