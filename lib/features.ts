@@ -101,6 +101,8 @@ export const CONTACT_SALES_EMAIL =
 export const CONTACT_SALES_MAILTO = `mailto:${CONTACT_SALES_EMAIL}?subject=${encodeURIComponent('OpenLoft Custom Memory Plan')}`;
 
 export const FRAMEWORK_REPO = 'https://github.com/blok-hamster/nmafc';
+/** The paper the landing page's benchmark figures come from. */
+export const FRAMEWORK_PAPER = 'https://arxiv.org/abs/2611.09807';
 export const FRAMEWORK_PACKAGE = 'nmafc';
 export const FRAMEWORK_LICENCE = 'Apache-2.0';
 export const FRAMEWORK_LICENCE_NOTE =

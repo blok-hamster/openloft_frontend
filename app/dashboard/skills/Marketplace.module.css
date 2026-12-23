@@ -143,7 +143,7 @@
 
 .iconTileNeutral {
   composes: iconTile;
-  background: rgba(26, 26, 26, 0.04);
+  background: rgba(var(--ink-rgb), 0.04);
   color: var(--text-secondary);
 }
 
@@ -172,9 +172,9 @@
 
 .detailCard {
   padding: 1rem;
-  border: 1px solid rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(var(--ink-rgb), 0.05);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.5);
+  background: var(--lift);
 }
 
 .detailHeader {
@@ -222,7 +222,7 @@
   align-items: center;
   gap: 1rem;
   padding: 0.75rem;
-  background: rgba(0, 0, 0, 0.02);
+  background: rgba(var(--ink-rgb), 0.02);
   border-radius: 8px;
 }
 
@@ -277,7 +277,7 @@
 
 .verdictTitleWarn {
   composes: verdictTitle;
-  color: #b25e00;
+  color: var(--ink-warn);
 }
 
 .prose {
@@ -294,9 +294,9 @@
 
 .dimCard {
   padding: 0.75rem;
-  background: rgba(0, 0, 0, 0.02);
+  background: rgba(var(--ink-rgb), 0.02);
   border-radius: 8px;
-  border: 1px solid rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(var(--ink-rgb), 0.05);
 }
 
 .dimHead {
@@ -327,7 +327,7 @@
 .dimBadgeWarn {
   composes: dimBadge;
   background: rgba(234, 179, 8, 0.1);
-  color: #b25e00;
+  color: var(--ink-warn);
 }
 
 .dimDetail {
@@ -363,7 +363,7 @@
   padding: 2rem;
   text-align: center;
   opacity: 0.5;
-  border: 1px dashed rgba(0, 0, 0, 0.1);
+  border: 1px dashed rgba(var(--ink-rgb), 0.1);
   border-radius: 12px;
 }
 
@@ -383,7 +383,7 @@
 .manifestList {
   max-height: 300px;
   overflow-y: auto;
-  border: 1px solid rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(var(--ink-rgb), 0.05);
   border-radius: 6px;
 }
 
@@ -392,7 +392,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.5rem 0.75rem;
-  background: rgba(0, 0, 0, 0.01);
+  background: rgba(var(--ink-rgb), 0.01);
   font-size: 0.85rem;
   cursor: pointer;
   border-left: none;
@@ -434,7 +434,7 @@
 }
 
 .previewPane {
-  border: 1px solid rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(var(--ink-rgb), 0.05);
   border-radius: 6px;
   overflow: hidden;
   display: flex;
@@ -443,8 +443,8 @@
 
 .previewHead {
   padding: 0.5rem 0.75rem;
-  background: rgba(0, 0, 0, 0.02);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  background: rgba(var(--ink-rgb), 0.02);
+  border-bottom: 1px solid rgba(var(--ink-rgb), 0.05);
   font-size: 0.75rem;
   font-weight: 600;
   display: flex;
@@ -472,7 +472,7 @@
   font-size: 0.8rem;
   white-space: pre-wrap;
   font-family: var(--font-family-mono);
-  color: #333;
+  color: var(--text-primary);
 }
 
 .detailFooter {

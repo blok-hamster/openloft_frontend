@@ -6,7 +6,7 @@
    on narrow screens, so the rule becomes a column under 480px. */
 .pauseBanner {
     background-color: var(--accent-orange);
-    color: var(--off-black);
+    color: var(--on-coral);
     padding: 16px;
     border-radius: var(--radius-md);
     margin-bottom: 24px;
@@ -49,12 +49,12 @@
 
 .statusPillActive {
     composes: statusPill;
-    background-color: var(--accent-blue);
+    background-color: var(--block-blue);
 }
 
 .statusPillByok {
     composes: statusPill;
-    background-color: var(--accent-forest, #10b981);
+    background-color: var(--block-forest);
     color: #fff;
 }
 

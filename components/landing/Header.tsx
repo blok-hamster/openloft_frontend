@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { isAccountAreaEnabled, defaultWorkspacePath, FEATURES } from '@/lib/features';
+import ThemeToggle from '@/components/ui/ThemeToggle';
 import styles from './Landing.module.css';
 
 const links = [
@@ -15,7 +16,8 @@ const links = [
     { href: '/docs', label: 'Docs' },
 ];
 
-export default function Header() {
+/** `wide` lines the bar up with the landing page's 1440px column. */
+export default function Header({ wide = false }: { wide?: boolean }) {
     const { isAuthenticated } = useAuth();
     const pathname = usePathname();
     /* Hide the account CTAs entirely rather than linking into the
@@ -48,7 +50,7 @@ export default function Header() {
 
     return (
         <header className="glass-header">
-            <div className={styles.navContainer}>
+            <div className={wide ? styles.navContainerWide : styles.navContainer}>
                 {/* Logo */}
                 <div className={styles.brand}>
                     <Link href="/" onClick={() => setOpen(false)}>
@@ -70,6 +72,8 @@ export default function Header() {
                     ))}
                 </nav>
 
+                <div className={styles.navEnd}>
+                <ThemeToggle />
                 {/* Desktop actions */}
                 <div className={`${styles.navActions} ${accountEnabled ? '' : styles.navActionsHidden}`}>
                     {accountEnabled && isAuthenticated ? (
@@ -95,6 +99,7 @@ export default function Header() {
                 >
                     {open ? <X size={22} /> : <Menu size={22} />}
                 </button>
+                </div>
             </div>
 
             {open && (

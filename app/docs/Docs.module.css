@@ -96,7 +96,7 @@
 .search {
   width: 100%;
   padding: 0.9rem 1rem 0.9rem 3rem;
-  background: rgba(26, 26, 26, 0.03);
+  background: rgba(var(--ink-rgb), 0.03);
   border: var(--border);
   border-radius: var(--radius-md);
   font-family: inherit;
@@ -241,7 +241,7 @@
 .inlineCode {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.9em;
-  background: rgba(26, 26, 26, 0.06);
+  background: rgba(var(--ink-rgb), 0.06);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   padding: 0.1em 0.35em;
@@ -257,7 +257,7 @@
 
 .code {
   position: relative;
-  background: var(--off-black);
+  background: var(--code-bg);
   color: #e8eae6;
   border: var(--border);
   border-radius: var(--radius-md);
@@ -343,7 +343,7 @@
   color: var(--text-secondary);
   padding: 0.75rem 1rem;
   border-bottom: var(--border);
-  background: rgba(26, 26, 26, 0.03);
+  background: rgba(var(--ink-rgb), 0.03);
   white-space: nowrap;
 }
 
@@ -415,7 +415,7 @@
   border-radius: var(--radius-md);
   padding: 1.25rem;
   margin-bottom: 1rem;
-  background: rgba(255, 255, 255, 0.35);
+  background: var(--lift);
 }
 
 .cardTitle {
@@ -473,7 +473,7 @@
     padding: 0.75rem 1rem;
     border: var(--border);
     border-radius: var(--radius-md);
-    background: rgba(26, 26, 26, 0.03);
+    background: rgba(var(--ink-rgb), 0.03);
     font-size: var(--font-size-xs);
     font-weight: 700;
     text-transform: uppercase;

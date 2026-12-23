@@ -1,5 +1,8 @@
 .wrap {
-  border-top: 1px solid var(--border);
+  position: relative;
+  background: var(--bg-color);
+  border-top: var(--border);
+  scroll-margin-top: calc(var(--header-h) - 1px);
 }
 
 /* ------------------------------------------------------- deep-link arrival */
@@ -26,20 +29,18 @@ html[data-product-section] .wrap {
   top: var(--header-h);
   z-index: 20;
   background: var(--bg-color);
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--border);
 }
 
 .tabInner {
-  max-width: 1200px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 0 2rem;
+  padding: 0 var(--gutter);
   display: flex;
-  gap: 0;
+  gap: 2.5rem;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  /* Fade the trailing edge so it reads as scrollable on touch */
-  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent 100%);
 }
 
 .tabInner::-webkit-scrollbar {
@@ -50,13 +51,13 @@ html[data-product-section] .wrap {
   appearance: none;
   background: none;
   border: none;
-  border-bottom: 2px solid transparent;
-  padding: 1.15rem 1.5rem;
-  margin-bottom: -1px;
+  border-bottom: 4px solid transparent;
+  padding: 1.35rem 0 1.1rem;
   font-family: inherit;
-  font-size: var(--font-size-xs);
+  font-size: 1rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0;
   color: var(--text-secondary);
   cursor: pointer;
   white-space: nowrap;
@@ -75,11 +76,6 @@ html[data-product-section] .wrap {
 .tabActive {
   border-bottom-color: var(--off-black);
   color: var(--text-primary);
-}
-
-.tabIndex {
-  color: var(--mid-grey);
-  font-size: 0.85em;
 }
 
 /* ----------------------------------------------------------------- panel */
@@ -105,23 +101,15 @@ html[data-product-section] .wrap {
   }
 }
 
-.hint {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 1rem 2rem 0;
-  font-size: var(--font-size-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-}
 @media (max-width: 900px) {
   .tabInner {
-    padding: 0 1.25rem;
-    mask-image: none;
+    padding: 0 var(--gutter);
+    gap: 1.5rem;
   }
 
   .tab {
-    padding: 1rem 0.9rem;
+    padding: 1rem 0 0.8rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -130,11 +118,14 @@ html[data-product-section] .wrap {
    once the sticky bar has to keep three nowrap tabs side by side. */
 @media (max-width: 480px) {
   .tabInner {
-    padding: 0 1rem;
+    padding: 0 var(--gutter);
+    gap: 1rem;
   }
 
   .tab {
-    padding: 0.9rem 0.7rem;
+    padding: 0.9rem 0 0.7rem;
+    font-size: var(--font-size-sm);
+    letter-spacing: -0.03em;
   }
 }
 

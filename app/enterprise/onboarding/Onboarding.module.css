@@ -39,7 +39,7 @@
   height: 28px;
   border-radius: 50%;
   background: var(--off-black);
-  color: white;
+  color: var(--white);
   display: flex;
   align-items: center;
   justify-content: center;
