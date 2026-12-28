@@ -1,0 +1,475 @@
+/* The hero and scroll story. One sticky canvas sits behind a column of tall
+   sections; each section pins its own viewport-high panel. `--shown` is set per
+   panel by brainEngine.ts so text leaves before the next chapter's arrives.
+   Without JavaScript it stays at its default of 1. */
+
+.story {
+    position: relative;
+}
+
+.stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    margin-bottom: -100vh;
+    margin-bottom: -100dvh;
+    pointer-events: none;
+}
+
+.canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.hero,
+.chapter {
+    position: relative;
+}
+
+.chapter {
+    height: 190vh;
+}
+
+.panel {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: calc(var(--header-h) + 1.5rem) var(--gutter) 2.5rem;
+    display: flex;
+    align-items: center;
+}
+
+.heroText,
+.text {
+    opacity: var(--shown, 1);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.heroText {
+    max-width: 44rem;
+}
+
+.text {
+    width: 43%;
+    max-width: 31rem;
+}
+
+.headline {
+    font-size: clamp(2.1rem, min(5.6vw, 12vh), 5.75rem);
+    line-height: 0.98;
+    letter-spacing: -0.045em;
+    /* Three lines: "Human-like / memory for / AI agents" */
+    max-width: 11ch;
+}
+
+.title {
+    font-size: clamp(1.35rem, min(3.7vw, 7vh), 3.75rem);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+}
+
+.lede,
+.body {
+    font-size: clamp(0.8125rem, 0.6rem + 0.7vw, 1rem);
+    line-height: 1.65;
+    letter-spacing: 0;
+    color: var(--text-primary);
+}
+
+.lede {
+    margin-top: 1.75rem;
+    max-width: min(30rem, 38vw);
+}
+
+.body {
+    margin-top: 1.5rem;
+}
+
+.more {
+    display: inline;
+}
+
+.note {
+    margin-top: 1.5rem;
+    font-size: var(--font-size-base);
+    letter-spacing: 0;
+}
+
+.note a {
+    border-bottom: 1px dotted var(--text-primary);
+    font-weight: 700;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+}
+
+.actions > a {
+    min-height: 48px;
+    font-size: 0.8125rem;
+}
+
+.install {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1rem;
+    margin-top: 1.25rem;
+    font-size: var(--font-size-base);
+}
+
+/* The brand's orange, as an outline so the filled button still leads. */
+.paper {
+    border-color: var(--accent-coral);
+}
+
+.copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: var(--touch-target);
+    font-weight: 700;
+    border-bottom: 1px dotted transparent;
+}
+
+@media (hover: hover) {
+    .copy:hover {
+        border-bottom-color: var(--text-primary);
+    }
+}
+
+/* --------------------------------------------------- chapter furniture */
+
+.example {
+    margin-top: 2rem;
+    width: 100%;
+}
+
+.example > div {
+    padding: 1rem 1.25rem;
+    background: var(--surface-color);
+}
+
+.example > div:first-child {
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.example > div:last-child {
+    background: var(--off-black);
+    color: var(--white);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+.example dt {
+    font-size: var(--font-size-sm);
+}
+
+.example dd {
+    margin-top: 0.25rem;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.kinds {
+    margin-top: 2.25rem;
+    display: grid;
+    gap: 1.75rem;
+}
+
+.kinds dt {
+    font-size: var(--font-size-lg);
+    font-weight: 700;
+}
+
+.kinds dd {
+    margin-top: 0.4rem;
+    font-size: clamp(0.8125rem, 0.6rem + 0.7vw, 1rem);
+    line-height: 1.6;
+}
+
+.archive {
+    position: absolute;
+    right: var(--gutter);
+    bottom: 2rem;
+    width: 44%;
+    opacity: var(--shown, 1);
+}
+
+.shelf {
+    height: 3.5rem;
+    border-bottom: 2px solid var(--off-black);
+}
+
+.archive p {
+    margin-top: 0.6rem;
+    font-size: var(--font-size-base);
+    letter-spacing: 0;
+}
+
+.tokens {
+    position: absolute;
+    right: var(--gutter);
+    top: calc(var(--header-h) + 2.5rem);
+    bottom: 2.5rem;
+    width: 44%;
+    display: flex;
+    flex-direction: column;
+}
+
+.tokenStage {
+    flex: 1;
+    min-height: 0;
+}
+
+.tokenLabels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding-top: 0.75rem;
+    opacity: var(--shown, 1);
+}
+
+.tokenLabels strong {
+    display: block;
+    font-size: clamp(1.25rem, 2.7vw, 2rem);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+}
+
+.score {
+    margin-top: 2rem;
+    display: flex;
+    gap: clamp(1rem, 3.3vw, 3rem);
+}
+
+.score dt {
+    font-size: var(--font-size-base);
+}
+
+.score dd {
+    margin-top: 0.4em;
+    font-size: clamp(1.6rem, 3.6vw, 3rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.05em;
+}
+
+/* ------------------------------------------------------------- compact */
+
+/* Tablet keeps the desktop layout, only tighter: the brain stays beside the
+   words at every width down to a phone, so nothing jumps on resize. */
+@media (max-width: 900px) {
+    .actions > a {
+        padding-inline: 1.1rem;
+    }
+
+    .body,
+    .example,
+    .note {
+        margin-top: min(1.25rem, 2.2vh);
+    }
+
+    .body {
+        line-height: 1.55;
+    }
+
+    .example > div {
+        padding: 0.6rem 0.9rem;
+    }
+
+    .example dd,
+    .note {
+        font-size: 0.8125rem;
+    }
+
+    .tokens {
+        bottom: 16vh;
+    }
+
+    .kinds {
+        margin-top: 1.5rem;
+        gap: 1.1rem;
+    }
+
+    .kinds dt {
+        font-size: 1rem;
+    }
+}
+
+/* Phone: the brain takes the top and the words the bottom, so neither is ever
+   drawn over the other. */
+@media (max-width: 480px) {
+    .lede {
+        max-width: 30rem;
+    }
+
+    .more {
+        display: none;
+    }
+
+    /* Panels leave the flow while they are held, so the hero needs a height. */
+    .hero {
+        height: 100vh;
+        height: 100dvh;
+    }
+
+    /* brainEngine.ts holds a panel still while it fades in or out. */
+    .panel[data-held] {
+        position: fixed;
+        inset: 0;
+    }
+
+    .panel[data-held='hidden'] {
+        pointer-events: none;
+    }
+
+    .chapter {
+        height: 160vh;
+    }
+
+    .panel {
+        padding: calc(var(--header-h) + 1rem) 1.25rem calc(1.5rem + var(--safe-bottom));
+        align-items: flex-end;
+    }
+
+    /* `--brain` is the height brainEngine.ts gives the drawing. */
+    .chapter .panel {
+        align-items: flex-start;
+        padding-top: calc(var(--header-h) + var(--brain, 40vh) + 1rem);
+    }
+
+    .text {
+        max-width: 36rem;
+        margin: 0;
+        width: 100%;
+    }
+
+    .headline {
+        font-size: clamp(2.25rem, min(12.4vw, 6.4vh), 5rem);
+    }
+
+    .title {
+        font-size: clamp(1.5rem, min(8.4vw, 4.2vh), 3.25rem);
+    }
+
+    .lede,
+    .body {
+        margin-top: 1rem;
+        line-height: 1.5;
+    }
+
+    .actions {
+        margin-top: 1.25rem;
+    }
+
+    .install {
+        margin-top: 0.5rem;
+    }
+
+    .example,
+    .kinds,
+    .score {
+        margin-top: 1.25rem;
+    }
+
+    .kinds {
+        gap: 0.9rem;
+    }
+
+    .kinds dd {
+        margin-top: 0.15rem;
+        line-height: 1.45;
+    }
+
+    .note {
+        margin-top: 1rem;
+    }
+
+    .archive {
+        left: 1.25rem;
+        right: 1.25rem;
+        width: auto;
+        top: calc(var(--header-h) + var(--brain, 40vh) - 5rem);
+        bottom: auto;
+    }
+
+    .shelf {
+        height: 2.25rem;
+    }
+
+    .tokens {
+        left: 1.25rem;
+        right: 1.25rem;
+        width: auto;
+        top: calc(var(--header-h) + 1rem);
+        bottom: calc(100% - var(--header-h) - var(--brain, 40vh));
+    }
+
+    .score dd {
+        font-size: 2.25rem;
+    }
+
+    .lede,
+    .body,
+    .kinds dd {
+        font-size: min(0.9375rem, 2.05vh);
+    }
+
+    .note {
+        font-size: var(--font-size-sm);
+    }
+
+    /* Nobody runs pip on a phone; the brain gets the room. */
+    .install {
+        display: none;
+    }
+
+    .example > div {
+        padding: 0.75rem 1rem;
+    }
+
+    .kinds dt {
+        font-size: 1rem;
+    }
+
+    .actions {
+        width: 100%;
+    }
+
+    .actions > a {
+        flex: 1 1 auto;
+        padding-inline: 0.8rem;
+        font-size: 0.6875rem;
+    }
+}
+
+/* A phone held sideways is shorter than the words, so nothing is pinned but
+   the brain, and the text scrolls past beside it. */
+@media (orientation: landscape) and (max-height: 500px) {
+    .chapter {
+        height: auto;
+    }
+
+    .panel {
+        position: relative;
+        height: auto;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding-bottom: 4rem;
+    }
+
+    .heroText,
+    .text {
+        opacity: 1;
+    }
+}

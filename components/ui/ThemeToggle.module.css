@@ -1,0 +1,30 @@
+.toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+/* It shows what you would switch to. */
+.sun {
+    display: none;
+}
+
+.moon {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+:global(html[data-theme='dark']) .sun {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+:global(html[data-theme='dark']) .moon {
+    display: none;
+}

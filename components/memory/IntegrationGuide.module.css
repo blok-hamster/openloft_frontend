@@ -22,7 +22,7 @@
   font-size: var(--font-size-xs, 0.6875rem);
   padding: 0.35rem 0.7rem;
   border-radius: var(--radius-sm, 4px);
-  border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.12));
+  border: 1px solid var(--border-subtle, rgba(var(--ink-rgb), 0.12));
   background: transparent;
   color: var(--text-secondary, #6b6b6b);
   cursor: pointer;
@@ -48,8 +48,8 @@
   font-size: var(--font-size-xs, 0.6875rem);
   line-height: 1.6;
   color: var(--text-primary, #1a1a1a);
-  background: var(--surface-2, rgba(0, 0, 0, 0.04));
-  border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.1));
+  background: var(--surface-2, rgba(var(--ink-rgb), 0.04));
+  border: 1px solid var(--border-subtle, rgba(var(--ink-rgb), 0.1));
   border-radius: var(--radius-md, 8px);
   padding: 0.75rem 0.85rem;
   margin: 0;

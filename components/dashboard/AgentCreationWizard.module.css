@@ -55,7 +55,7 @@
 
 .reviewCard {
     text-align: left;
-    background: rgba(26, 26, 26, 0.02);
+    background: rgba(var(--ink-rgb), 0.02);
 }
 
 .reviewDesc {

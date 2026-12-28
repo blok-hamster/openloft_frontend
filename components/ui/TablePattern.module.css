@@ -46,14 +46,14 @@
         /* The edge that replaces the cell border the pinned column now
            sits over. Own value — the hairline custom properties carry
            full `border` shorthands, which are invalid inside a shadow. */
-        box-shadow: -1px 0 0 rgba(26, 26, 26, 0.12);
+        box-shadow: -1px 0 0 rgba(var(--ink-rgb), 0.12);
         z-index: 1;
     }
 }
 
 @media (max-width: 900px) and (hover: hover) {
     .stickyFirst tbody tr:hover td:first-child {
-        background: var(--table-sticky-hover, rgba(26, 26, 26, 0.03));
+        background: var(--table-sticky-hover, rgba(var(--ink-rgb), 0.03));
     }
 }
 
@@ -76,8 +76,8 @@
     justify-content: space-between;
     gap: 0.5rem;
     padding: 0.5rem 0.75rem;
-    border-bottom: var(--tablecard-hairline, rgba(26, 26, 26, 0.07));
-    background: rgba(26, 26, 26, 0.03);
+    border-bottom: var(--tablecard-hairline, rgba(var(--ink-rgb), 0.07));
+    background: rgba(var(--ink-rgb), 0.03);
 }
 
 .tableCardBody {
@@ -93,7 +93,7 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 0.75rem;
-    border-bottom: var(--tablecard-hairline, rgba(26, 26, 26, 0.07));
+    border-bottom: var(--tablecard-hairline, rgba(var(--ink-rgb), 0.07));
     padding: 0.2rem 0;
     font-size: var(--tablecard-cell, var(--font-size-xs));
 }

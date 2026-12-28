@@ -23,9 +23,9 @@ import views from '@/app/memory/MemoryViews.module.css';
 const VIEW = { width: 860, height: 480 };
 export const GRAPH_MAX_NODES = 140;
 export const GRAPH_MAX_EDGES = 420;
-const CENTER_PULL = 0.012;
-const REPULSION = 2200;
-const SPRING_LENGTH = 110;
+/* Weaker sideways, so the drawing takes the canvas's wide shape. */
+const CENTER_PULL = { x: 0.0055, y: 0.012 };
+const REPULSION = 0.18; // of the spring length, squared
 const SPRING_PULL = 0.03;
 const DAMPING = 0.85;
 const MAX_TICKS = 340;
@@ -86,8 +86,24 @@ function dominantOf(node: MemoryGraphNode): Dominant {
 /** Area, not radius, encodes the count — otherwise one dense entity
     flattens the rest of the graph into pebbles. */
 function radiusOf(recordCount: number): number {
-  return Math.min(30, 8 + Math.sqrt(Math.max(0, recordCount)) * 5);
+  return Math.min(13, 2.5 + Math.sqrt(Math.max(0, recordCount)) * 2);
 }
+
+/** A few entities spread out to use the canvas; many draw closer to fit it. */
+function springLengthFor(nodeCount: number): number {
+  const share = Math.sqrt((VIEW.width * VIEW.height) / Math.max(1, nodeCount));
+  return Math.max(55, Math.min(170, share * 0.85));
+}
+
+/** Links bow slightly, so ones that run close together stay separate lines. */
+function linkPath(a: { x: number; y: number }, b: { x: number; y: number }): string {
+  const cx = (a.x + b.x) / 2 - (b.y - a.y) * 0.08;
+  const cy = (a.y + b.y) / 2 + (b.x - a.x) * 0.08;
+  return `M${a.x.toFixed(1)},${a.y.toFixed(1)}Q${cx.toFixed(1)},${cy.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}`;
+}
+
+const LABEL_SIZE = 10;
+const labelOf = (id: string) => (id.length > 22 ? `${id.slice(0, 21)}…` : id);
 
 interface Placement {
   id: string;
@@ -98,6 +114,64 @@ interface Placement {
   recordCount: number;
   dominant: Dominant;
   fixed: boolean;
+}
+
+type Label = { x: number; y: number; anchor: 'start' | 'middle' | 'end' };
+
+/** Where each name goes, for the names that fit. Densest entities choose
+    first, trying below, above, right, then left of their dot. A name with no
+    clear spot waits for hover, zoom or the list view; `pinned` names always
+    show. */
+function placeLabels(
+  places: Placement[],
+  radius: (place: Placement) => number,
+  fontSize: number,
+  pinned: (id: string) => boolean,
+): Map<string, Label> {
+  const labels = new Map<string, Label>();
+  const taken: { left: number; right: number; top: number; bottom: number }[] = [];
+  const order = [...places].sort(
+    (a, b) => Number(pinned(b.id)) - Number(pinned(a.id)) || b.recordCount - a.recordCount,
+  );
+  for (const place of order) {
+    const width = labelOf(place.id).length * fontSize * 0.62;
+    const gap = radius(place) + fontSize * 0.6;
+    const spots: Label[] = [
+      { x: place.x, y: place.y + gap + fontSize * 0.8, anchor: 'middle' },
+      { x: place.x, y: place.y - gap, anchor: 'middle' },
+      { x: place.x + gap, y: place.y + fontSize * 0.35, anchor: 'start' },
+      { x: place.x - gap, y: place.y + fontSize * 0.35, anchor: 'end' },
+    ];
+    const boxOf = (spot: Label) => {
+      const left =
+        spot.anchor === 'middle' ? spot.x - width / 2 : spot.anchor === 'end' ? spot.x - width : spot.x;
+      return { left, right: left + width, top: spot.y - fontSize, bottom: spot.y + fontSize * 0.3 };
+    };
+    const fits = (spot: Label) => {
+      const box = boxOf(spot);
+      if (box.left < 0 || box.right > VIEW.width || box.top < 0 || box.bottom > VIEW.height) {
+        return false;
+      }
+      return (
+        taken.every(
+          (t) =>
+            box.right < t.left || box.left > t.right || box.bottom < t.top || box.top > t.bottom,
+        ) &&
+        places.every((other) => {
+          if (other === place) return true;
+          const r = radius(other);
+          const dx = Math.max(box.left - other.x, 0, other.x - box.right);
+          const dy = Math.max(box.top - other.y, 0, other.y - box.bottom);
+          return dx * dx + dy * dy > r * r;
+        })
+      );
+    };
+    const spot = spots.find(fits) ?? (pinned(place.id) ? spots[0] : undefined);
+    if (!spot) continue;
+    taken.push(boxOf(spot));
+    labels.set(place.id, spot);
+  }
+  return labels;
 }
 
 interface MemoryGraphCanvasProps {
@@ -124,6 +198,20 @@ export default function MemoryGraphCanvas({
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [, setRenderTick] = useState(0);
   const rerender = () => setRenderTick((t) => t + 1);
+
+  /* The viewBox is 860 units wide at every size, so on a phone fine dots and
+     10-unit names would shrink to nothing. `grain` enlarges both to match. */
+  const [grain, setGrain] = useState(1);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      if (width > 0) setGrain(Math.max(1, Math.min(2.2, 720 / width)));
+    });
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, []);
 
   /* --- Canvas zoom & pan ---
      The drawing lives inside one transform group, so zoom keeps labels
@@ -274,9 +362,9 @@ export default function MemoryGraphCanvas({
         const positionOnRing = index % perRing;
         const angle =
           ((positionOnRing + (ring % 2) * 0.5) / Math.max(1, onRing)) * Math.PI * 2;
-        const radius = (ring + 1) * Math.min(VIEW.width, VIEW.height) * 0.17;
-        place.x = VIEW.width / 2 + Math.cos(angle) * radius;
-        place.y = VIEW.height / 2 + Math.sin(angle) * radius * 0.62;
+        const reach = (ring + 1) / Math.max(1.5, Math.ceil(neighbours.length / perRing));
+        place.x = VIEW.width / 2 + Math.cos(angle) * VIEW.width * 0.4 * reach;
+        place.y = VIEW.height / 2 + Math.sin(angle) * VIEW.height * 0.4 * reach;
         place.fixed = true;
       });
     } else {
@@ -302,6 +390,8 @@ export default function MemoryGraphCanvas({
     if (!drawable || drawable.focus) return;
     let ticks = 0;
     let frame = 0;
+    const springLength = springLengthFor(drawable.nodes.length);
+    const repulsion = REPULSION * springLength * springLength;
     const step = () => {
       const items = positionsRef.current;
       const indexById = new Map(items.map((place, index) => [place.id, index]));
@@ -325,7 +415,7 @@ export default function MemoryGraphCanvas({
               dy = (b % 5) - 2;
               dist = Math.sqrt(dx * dx + dy * dy) || 1;
             }
-            const force = REPULSION / (dist * dist);
+            const force = repulsion / (dist * dist);
             if (!pa.fixed) {
               pa.vx += (dx / dist) * force;
               pa.vy += (dy / dist) * force;
@@ -342,7 +432,7 @@ export default function MemoryGraphCanvas({
           const dx = pb.x - pa.x;
           const dy = pb.y - pa.y;
           const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-          const force = (dist - SPRING_LENGTH) * SPRING_PULL;
+          const force = (dist - springLength) * SPRING_PULL;
           if (!pa.fixed) {
             pa.vx += (dx / dist) * force;
             pa.vy += (dy / dist) * force;
@@ -354,8 +444,8 @@ export default function MemoryGraphCanvas({
         }
         let maxMove = 0;
         for (const place of items) {
-          place.vx = (place.vx + (VIEW.width / 2 - place.x) * CENTER_PULL) * DAMPING;
-          place.vy = (place.vy + (VIEW.height / 2 - place.y) * CENTER_PULL) * DAMPING;
+          place.vx = (place.vx + (VIEW.width / 2 - place.x) * CENTER_PULL.x) * DAMPING;
+          place.vy = (place.vy + (VIEW.height / 2 - place.y) * CENTER_PULL.y) * DAMPING;
           if (place.fixed) {
             place.vx = 0;
             place.vy = 0;
@@ -554,6 +644,26 @@ export default function MemoryGraphCanvas({
     }
   };
 
+  /* Tap targets are larger than the dots and overlap where dots sit close, so
+     the topmost target is often a neighbour's. The nearest dot is the one the
+     pointer meant. */
+  const nearestTo = (event: React.MouseEvent): number => {
+    const view = toView(event.clientX, event.clientY);
+    const { x, y, k } = transformRef.current;
+    let best = 0;
+    let bestDist = Infinity;
+    positions.forEach((place, index) => {
+      const dist =
+        Math.hypot((view.x - x) / k - place.x, (view.y - y) / k - place.y) -
+        radiusOf(place.recordCount);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = index;
+      }
+    });
+    return best;
+  };
+
   const startDrag = (event: React.PointerEvent, index: number) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (pointersRef.current.size >= 2) return;
@@ -566,6 +676,24 @@ export default function MemoryGraphCanvas({
   };
 
   const t = transformRef.current;
+  const dotScale = Math.sqrt(grain);
+  const radius = (place: Placement) => radiusOf(place.recordCount) * dotScale;
+  const densest = new Set(
+    [...positions]
+      .sort((a, b) => b.recordCount - a.recordCount)
+      .slice(0, 3)
+      .map((place) => place.id),
+  );
+  /* Names grow slower than the drawing when zoomed, which frees the room that
+     lets more of them appear. */
+  const labelSize = (LABEL_SIZE * grain) / Math.sqrt(t.k);
+  const labels = placeLabels(
+    positions,
+    radius,
+    labelSize,
+    (id) =>
+      id === highlightCenter || id === selectedId || id === drawable.focus || densest.has(id),
+  );
 
   return (
     <>
@@ -594,7 +722,7 @@ export default function MemoryGraphCanvas({
           (edge.source === highlightCenter || edge.target === highlightCenter);
         const focusEdge = drawable.focus !== null;
         return (
-          <line
+          <path
             key={`${edge.source}-${edge.target}-${index}`}
             className={
               touchesHighlight
@@ -605,18 +733,14 @@ export default function MemoryGraphCanvas({
                     ? views.graphEdgeDim
                     : views.graphEdge
             }
-            x1={a.x.toFixed(1)}
-            y1={a.y.toFixed(1)}
-            x2={b.x.toFixed(1)}
-            y2={b.y.toFixed(1)}
+            d={linkPath(a, b)}
           />
         );
       })}
-      {positions.map((place, index) => {
+      {positions.map((place) => {
         const recordCount = place.recordCount;
-        const r = radiusOf(recordCount);
+        const r = radius(place);
         const isSelected = selectedId === place.id;
-        const nodeCenter = highlightCenter === place.id;
         const isNeighbour = highlightSet?.has(place.id) ?? false;
         const dimmed = isHighlighting && highlightCenter !== place.id && !isNeighbour;
         const node = drawable.nodes.find((candidate) => candidate.id === place.id);
@@ -645,48 +769,54 @@ export default function MemoryGraphCanvas({
                 onSelect(place.id);
               }
             }}
-            onPointerEnter={() => setHoverId(place.id)}
-            onPointerLeave={() =>
-              setHoverId((current) => (current === place.id ? null : current))
-            }
-            onPointerDown={(event) => startDrag(event, index)}
-            onClick={() => {
+            onPointerMove={(event) => {
+              if (dragRef.current === null) setHoverId(positions[nearestTo(event)].id);
+            }}
+            onPointerLeave={() => setHoverId(null)}
+            onPointerDown={(event) => startDrag(event, nearestTo(event))}
+            onClick={(event) => {
               if (dragMovedRef.current) {
                 dragMovedRef.current = false;
                 return;
               }
-              if (dragRef.current === null && node && onSelect) onSelect(place.id);
+              if (dragRef.current === null && onSelect) onSelect(positions[nearestTo(event)].id);
             }}
           >
             {/* Tap target first, so it sits under the visible shapes: the
-                drawn dot is 8–30 viewBox units and becomes a few pixels of
-                glass once the SVG scales into a phone column. */}
+                drawn dot is only a few pixels of glass on a phone. */}
             <circle
               className={views.graphNodeHit}
               r={Math.max(r + 16, 26)}
             />
             <circle
               className={isSelected ? views.graphNodeHaloSelected : views.graphNodeHalo}
-              r={r + 5}
+              r={r + 3.5 * dotScale}
             />
-            <circle r={r} />
-            {nodeCenter && recordCount > 0 && (
-              <text className={views.graphNodeValue} y={r * 0.32} textAnchor="middle">
-                {recordCount}
-              </text>
-            )}
-            <text
-              className={`${
-                isSelected || highlightCenter === place.id
-                  ? views.graphNodeLabelHot
-                  : views.graphNodeLabel
-              }`}
-              y={r + 13}
-              textAnchor="middle"
-            >
-              {place.id.length > 22 ? `${place.id.slice(0, 21)}…` : place.id}
-            </text>
+            <circle className={views.graphNodeDot} r={r} />
           </g>
+        );
+      })}
+      {/* Names last, so no dot is drawn over one. */}
+      {positions.map((place) => {
+        const label = labels.get(place.id);
+        if (!label) return null;
+        const hot = place.id === highlightCenter || place.id === selectedId;
+        const dimmed = isHighlighting && !hot && !highlightSet?.has(place.id);
+        return (
+          <text
+            key={place.id}
+            aria-hidden="true"
+            className={`${hot ? views.graphNodeLabelHot : views.graphNodeLabel} ${
+              dimmed ? views.graphNodeDim : ''
+            }`}
+            style={{ fontSize: labelSize }}
+            x={label.x.toFixed(1)}
+            y={label.y.toFixed(1)}
+            textAnchor={label.anchor}
+          >
+            {labelOf(place.id)}
+            {hot && place.recordCount > 0 && ` · ${place.recordCount}`}
+          </text>
         );
       })}
         </g>

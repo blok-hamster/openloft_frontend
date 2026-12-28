@@ -44,7 +44,7 @@
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: var(--font-size-sm, 0.8125rem);
   color: var(--text-primary, #1a1a1a);
-  background: var(--surface-2, rgba(0, 0, 0, 0.04));
+  background: var(--surface-2, rgba(var(--ink-rgb), 0.04));
   padding: 0.2rem 0.5rem;
   border-radius: var(--radius-sm, 4px);
 }
@@ -99,12 +99,12 @@
   letter-spacing: 0.06em;
   color: var(--text-secondary, #6b6b6b);
   padding: 0.4rem 0.6rem;
-  border-bottom: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.12));
+  border-bottom: 1px solid var(--border-subtle, rgba(var(--ink-rgb), 0.12));
 }
 
 .table td {
   padding: 0.55rem 0.6rem;
-  border-bottom: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.08));
+  border-bottom: 1px solid var(--border-subtle, rgba(var(--ink-rgb), 0.08));
   vertical-align: middle;
 }
 
@@ -114,7 +114,7 @@
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: var(--font-size-xs, 0.6875rem);
   color: var(--text-secondary, #6b6b6b);
-  background: var(--surface-2, rgba(0, 0, 0, 0.04));
+  background: var(--surface-2, rgba(var(--ink-rgb), 0.04));
   padding: 0.15rem 0.4rem;
   border-radius: var(--radius-sm, 4px);
   white-space: nowrap;
@@ -132,12 +132,12 @@
 /* --- Mobile card stack (the shared table pattern) --- */
 .cardStack {
   composes: cardStack from '../../../components/ui/TablePattern.module.css';
-  --tablecard-hairline: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.08));
+  --tablecard-hairline: 1px solid var(--border-subtle, rgba(var(--ink-rgb), 0.08));
 }
 
 .tableCard {
   composes: tableCard from '../../../components/ui/TablePattern.module.css';
-  --tablecard-border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.12));
+  --tablecard-border: 1px solid var(--border-subtle, rgba(var(--ink-rgb), 0.12));
 }
 
 .stickyFirst {
@@ -241,7 +241,7 @@
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: var(--font-size-xs, 0.6875rem);
   color: var(--text-primary, #1a1a1a);
-  background: var(--surface-2, rgba(0, 0, 0, 0.04));
+  background: var(--surface-2, rgba(var(--ink-rgb), 0.04));
   padding: 0.45rem 0.6rem;
   border-radius: var(--radius-sm, 4px);
   overflow-wrap: anywhere;
@@ -250,7 +250,7 @@
 .mintForm { display: flex; flex-direction: column; gap: var(--space-lg, 1.5rem); }
 
 .scopeField {
-  border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.12));
+  border: 1px solid var(--border-subtle, rgba(var(--ink-rgb), 0.12));
   border-radius: var(--radius-md, 8px);
   padding: var(--space-md, 1rem);
   display: flex;

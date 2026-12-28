@@ -11,6 +11,7 @@ import { LayoutGrid, Settings, Shield, LogOut, Users, CreditCard, Menu, X, Plus 
 import styles from '@/components/dashboard/Dashboard.module.css';
 import FeatureGate from '@/components/FeatureGate';
 import ProductSwitcher from '@/components/dashboard/ProductSwitcher';
+import ThemeToggle from '@/components/ui/ThemeToggle';
 import MemoryLayout from '@/app/memory/layout';
 import { isAccountAreaEnabled, FEATURES } from '@/lib/features';
 
@@ -140,19 +141,22 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             {/* Email + logout live on the mobile bottom dock, so they're
                omitted from the drawer while it's open. Desktop keeps them
                because navOpen is never true there. */}
-            {!navOpen && (
-                <div className={styles.sidebarFooter}>
-                    <div className={styles.sidebarUser}>{user?.email}</div>
-                    <button
-                        type="button"
-                        className={styles.logoutButton}
-                        onClick={logout}
-                    >
-                        <LogOut size={14} />
-                        Log Out
-                    </button>
-                </div>
-            )}
+            <div className={styles.sidebarFooter}>
+                <ThemeToggle className={styles.logoutButton} />
+                {!navOpen && (
+                    <>
+                        <div className={styles.sidebarUser}>{user?.email}</div>
+                        <button
+                            type="button"
+                            className={styles.logoutButton}
+                            onClick={logout}
+                        >
+                            <LogOut size={14} />
+                            Log Out
+                        </button>
+                    </>
+                )}
+            </div>
         </>
     );
 

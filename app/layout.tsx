@@ -33,10 +33,10 @@ export const metadata: Metadata = {
     /* The landing page argues memory; every other route narrows it through
        the template so document titles never read as one string stamped
        site-wide. */
-    default: "OpenLoft — agent memory that outlives the context window",
-    template: "%s — OpenLoft",
+    default: "OpenLoft Memory",
+    template: "%s | OpenLoft",
   },
-  description: "NMAFC is an open-source memory layer for agents: dated, decay-aware, source-attributed facts, and a small precise context hundreds of sessions later. OpenLoft hosts the agents that use it.",
+  description: "Human-like memory for AI agents. OpenLoft turns conversations into facts, lets the unused ones fade, and brings back what matters hundreds of sessions later.",
   icons: {
     icon: "/loft_favicon.png",
   },
@@ -64,6 +64,16 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html:
               "if(window.location.hash)document.documentElement.dataset.productSection=window.location.hash.slice(1)",
+          }}
+        />
+        {/* Same idea for light or dark: the saved choice, else the system's,
+            set before first paint so the page never flashes the wrong one.
+            See ThemeToggle.tsx. */}
+        <script
+          id="theme-bootstrap"
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){var t;try{t=localStorage.getItem('openloft-theme')}catch(e){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()",
           }}
         />
         <GoogleAnalytics />

@@ -381,7 +381,7 @@ export default function AgentCard({
                         textTransform: 'uppercase',
                         letterSpacing: '0.05em',
                         background: agent.agentType === 'hermes' ? 'rgba(168, 85, 247, 0.15)' : 'rgba(39, 121, 255, 0.15)',
-                        color: agent.agentType === 'hermes' ? '#a855f7' : 'var(--accent-blue)',
+                        color: agent.agentType === 'hermes' ? 'var(--accent-purple)' : 'var(--accent-blue)',
                     }}
                 >
                     {HARNESS_NAMES[agent.agentType] ?? agent.agentType}

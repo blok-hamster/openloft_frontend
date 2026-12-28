@@ -18,6 +18,26 @@
   --accent-forest: #0A5C3A;
   --accent-blue: #1A2EE6;
   --accent-green: #2EA82E;
+  --accent-purple: #A855F7;
+
+  /* Coloured blocks and the text on them. These look the same in light and
+     dark, so use them (not --accent-blue, --white or --off-black) whenever
+     text sits on a solid accent. */
+  --block-blue: #1A2EE6;
+  --block-forest: #0A5C3A;
+  --on-block: #FFFFFF;
+  --on-coral: #1A1A1A;
+
+  /* Channels for translucent ink and canvas: rgba(var(--ink-rgb), 0.06) */
+  --ink-rgb: 26, 26, 26;
+  --canvas-rgb: 200, 204, 200;
+  --lift: rgba(255, 255, 255, 0.5);
+
+  /* Status text on the page background */
+  --ink-danger: #8F1F1F;
+  --ink-ok: #1D7A1D;
+  --ink-warn: #B25E00;
+  --code-bg: #1A1A1A;
 
   /* Neutral */
   --white: #FFFFFF;
@@ -81,10 +101,10 @@
   --memory-active: #1A2EE6;
   --memory-ephemeral: #F47A4A;
   --memory-surface: #D4D8D4;
-  --memory-hairline: 1px solid rgba(26, 26, 26, 0.18);
-  --memory-row-hover: rgba(26, 26, 26, 0.04);
-  --memory-stripe: rgba(26, 26, 26, 0.03);
-  --memory-weight-track: rgba(26, 26, 26, 0.14);
+  --memory-hairline: 1px solid rgba(var(--ink-rgb), 0.18);
+  --memory-row-hover: rgba(var(--ink-rgb), 0.04);
+  --memory-stripe: rgba(var(--ink-rgb), 0.03);
+  --memory-weight-track: rgba(var(--ink-rgb), 0.14);
   --memory-weight-fill: #1A1A1A;
   --memory-font-size-cell: 0.625rem;
 
@@ -96,6 +116,57 @@
 
   /* Monospace — code blocks and log panes */
   --font-family-mono: 'Space Mono', 'IBM Plex Mono', 'Courier New', monospace;
+}
+
+/* ============================================================
+   Dark
+   The brand palette with ink and canvas swapped. `data-theme` is set before
+   first paint by the bootstrap in app/layout.tsx: the visitor's saved choice,
+   else their system's. Blue and forest are lifted here because the brand
+   values cannot be read as text on ink; blocks keep the brand values.
+   ============================================================ */
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg-color: #1A1A1A;
+  --text-primary: #C8CCC8;
+  --text-secondary: #9CA29C;
+  --text-color: #C8CCC8;
+  --off-black: #C8CCC8;
+  --white: #222422;
+  --surface-color: #2A2C2A;
+  --panel-bg: #2A2C2A;
+  --border: 1px solid #C8CCC8;
+  --border-color: #C8CCC8;
+  --border-subtle: 1px solid #6B706B;
+
+  --accent-blue: #95A0FF;
+  --accent-forest: #55B98A;
+  --accent-green: #4CC44C;
+  --accent-purple: #C893FF;
+  --accent-amber: #E39A24;
+
+  --ink-rgb: 200, 204, 200;
+  --canvas-rgb: 26, 26, 26;
+  --lift: rgba(255, 255, 255, 0.05);
+  --ink-danger: #FF8F85;
+  --ink-ok: #5FCF7A;
+  --ink-warn: #E8A94F;
+  --code-bg: #101110;
+
+  --memory-core: #55B98A;
+  --memory-active: #95A0FF;
+  --memory-surface: #2A2C2A;
+  --memory-weight-fill: #C8CCC8;
+
+  /* Read with light fallbacks by the memory connections page */
+  --accent: #95A0FF;
+  --error: #FF8F85;
+  --warning-ink: #E8A94F;
+}
+
+html[data-theme='dark'] img[src*='black_logo'] {
+  content: url('/light_logo.svg');
 }
 
 * {
@@ -192,7 +263,7 @@ summary:focus-visible {
   }
 
   .btn-ghost:hover {
-    background: rgba(26, 26, 26, 0.06);
+    background: rgba(var(--ink-rgb), 0.06);
   }
 }
 
@@ -230,7 +301,7 @@ summary:focus-visible {
   background: var(--accent-coral);
   /* Ink, not white: white on coral is 2.72:1 and fails every text floor.
      Off-black on the same coral is 6.4:1 and keeps the colour's urgency. */
-  color: var(--off-black);
+  color: var(--on-coral);
   padding: 0.65rem 1.5rem;
   border-radius: var(--radius-pill);
   font-weight: 700;
@@ -275,7 +346,7 @@ summary:focus-visible {
   left: 0;
   right: 0;
   z-index: 50;
-  background: rgba(200, 204, 200, 0.85);
+  background: rgba(var(--canvas-rgb), 0.85);
   backdrop-filter: blur(12px);
   border-bottom: var(--border);
 }

@@ -110,7 +110,7 @@ export default function UsageMetrics({ agentId }: UsageMetricsProps) {
             key: 'avg',
             icon: TrendingUp,
             tint: 'rgba(168, 85, 247, 0.1)',
-            color: '#a855f7',
+            color: 'var(--accent-purple)',
             value: avgTokens.toLocaleString(),
             label: 'Avg. Tokens/Req',
         },

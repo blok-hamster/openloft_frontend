@@ -15,7 +15,7 @@
 .stepDivider {
     margin-top: 1rem;
     padding-top: 1rem;
-    border-top: 1px solid rgba(26, 26, 26, 0.06);
+    border-top: 1px solid rgba(var(--ink-rgb), 0.06);
 }
 
 .pairRow {

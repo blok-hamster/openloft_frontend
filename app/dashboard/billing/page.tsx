@@ -268,7 +268,7 @@ export default function BillingPage() {
                 'Dedicated solutions engineer',
             ],
             icon: <Building2 size={22} />,
-            color: '#a855f7',
+            color: 'var(--accent-purple)',
             popular: false,
             selfServe: false,
             isCustom: true,

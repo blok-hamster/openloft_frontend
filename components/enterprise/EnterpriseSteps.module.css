@@ -104,7 +104,7 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.75rem 1rem;
-    border: 1px solid rgba(26, 26, 26, 0.08);
+    border: 1px solid rgba(var(--ink-rgb), 0.08);
     border-radius: var(--radius-md);
     cursor: pointer;
     min-height: var(--touch-target);

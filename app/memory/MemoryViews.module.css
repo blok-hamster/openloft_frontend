@@ -217,7 +217,7 @@
 .graphEdgeHot,
 .graphEdgeFocus {
     stroke: var(--off-black);
-    stroke-width: 1;
+    stroke-width: 0.75;
     fill: none;
 }
 
@@ -257,7 +257,7 @@
 
 @media (hover: hover) {
     .graphZoomBtn:hover {
-        background: rgba(26, 26, 26, 0.04);
+        background: rgba(var(--ink-rgb), 0.04);
     }
 }
 
@@ -266,8 +266,8 @@
 }
 
 .graphEdgeHot {
-    opacity: 0.9;
-    stroke-width: 1.5;
+    opacity: 0.8;
+    stroke-width: 1.1;
 }
 
 .graphEdgeFocus {
@@ -297,10 +297,9 @@
     color: var(--memory-ephemeral);
 }
 
-.graphNodeCore circle,
-.graphNodeActive circle,
-.graphNodeEphemeral circle,
-.graphNodeUnknown circle {
+/* Only the dot is filled. Filling every circle in the node also painted the
+   invisible tap target, which turned each dot into a blob over its own name. */
+.graphNodeDot {
     fill: currentColor;
 }
 
@@ -311,8 +310,13 @@
     transition: opacity var(--transition-fast);
 }
 
+/* A hairline ring in the tier's colour. Its fill is the canvas, so links stop
+   short of the dot instead of running into it. */
 .graphNodeHalo {
-    fill: none;
+    fill: var(--memory-surface);
+    stroke: currentColor;
+    stroke-width: 0.75;
+    stroke-opacity: 0.45;
 }
 
 .graphNodeInteractive {
@@ -333,18 +337,9 @@
 }
 
 .graphNodeHaloSelected {
-    fill: none;
+    fill: var(--memory-surface);
     stroke: var(--off-black);
-    stroke-width: 1.5;
-    stroke-dasharray: 2 3;
-}
-
-.graphNodeValue {
-    fill: var(--white);
-    font-size: 11px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    pointer-events: none;
+    stroke-width: 1.25;
 }
 
 .graphNodeLabel,
@@ -363,9 +358,8 @@
     font-weight: 700;
 }
 
-/* Invisible tap target behind each node. The drawn dot is 8–30 viewBox
-   units, which renders as ~3px of glass once the 860-unit canvas scales
-   into a phone column — unusable as a first tap. fill:transparent still
+/* Invisible tap target behind each node. The drawn dot is a few
+   pixels of glass on a phone — unusable as a first tap. fill:transparent still
    receives pointer events, so thumbs get a real target without changing
    the drawing. */
 .graphNodeHit {
@@ -402,7 +396,6 @@
     height: 10px;
     border-radius: 50%;
     background: currentColor;
-    color: inherit;
 }
 
 .graphLegendNote {
@@ -451,7 +444,7 @@
     gap: 0.5rem 0.75rem;
     padding: 0.625rem 0.875rem;
     border-bottom: var(--border);
-    background: rgba(26, 26, 26, 0.03);
+    background: rgba(var(--ink-rgb), 0.03);
 }
 
 .chatScope {

@@ -22,17 +22,17 @@
     align-items: center;
     padding: 0.2rem 0.6rem;
     border-radius: 999px;
-    border: 1px solid rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(var(--ink-rgb), 0.2);
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: rgba(0, 0, 0, 0.55);
+    color: rgba(var(--ink-rgb), 0.55);
 }
 
 .badgeLive {
     border-color: #2EA82E;
-    color: #1d7a1d;
+    color: var(--ink-ok);
 }
 
 .reconnect {
@@ -40,7 +40,7 @@
     align-items: center;
     gap: 0.35rem;
     background: none;
-    border: 1px solid rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(var(--ink-rgb), 0.2);
     border-radius: var(--radius-sm);
     padding: 0.3rem 0.6rem;
     font-size: var(--font-size-xs);
@@ -71,7 +71,7 @@
     border: 1px solid rgba(200, 40, 40, 0.35);
     background: rgba(200, 40, 40, 0.08);
     font-size: var(--font-size-xs);
-    color: #8f1f1f;
+    color: var(--ink-danger);
 }
 
 .hint {
@@ -79,7 +79,7 @@
     align-items: center;
     gap: 0.5rem;
     font-size: var(--font-size-xs);
-    color: rgba(0, 0, 0, 0.5);
+    color: rgba(var(--ink-rgb), 0.5);
 }
 
 .spin {
