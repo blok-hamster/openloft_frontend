@@ -36,10 +36,11 @@ import { HARNESS_NAMES } from '@/components/dashboard/AgentTypeSelector';
 import ConfirmDestructiveAction from '@/components/dashboard/ConfirmDestructiveAction';
 import AdminAnalyticsTab from '@/components/admin/AdminAnalyticsTab';
 import AdminMemoryTab from '@/components/admin/AdminMemoryTab';
+import AdminBlogTab from '@/components/admin/AdminBlogTab';
 import { FEATURES } from '@/lib/features';
 import styles from '@/components/admin/Admin.module.css';
 
-type AdminTab = 'analytics' | 'memory' | 'fleet' | 'tenants';
+type AdminTab = 'analytics' | 'memory' | 'fleet' | 'tenants' | 'blog';
 
 export default function AdminPage() {
     const { user } = useAuth();
@@ -47,6 +48,9 @@ export default function AdminPage() {
     const fileRef = useRef<HTMLInputElement>(null);
 
     const [activeTab, setActiveTab] = useState<AdminTab>('analytics');
+    /* Once opened, the blog stays mounted: switching tabs must not throw away
+       a post someone is writing. */
+    const [blogOpened, setBlogOpened] = useState(false);
     const [analyticsRange, setAnalyticsRange] = useState<AnalyticsRange>('30d');
 
     const [health, setHealth] = useState<IFleetHealthResponse | null>(null);
@@ -284,6 +288,7 @@ export default function AdminPage() {
         { id: 'memory', label: 'Memory Accounts', count: memoryAccounts?.summary.totalAccounts },
         ...(FEATURES.hostedHarness ? [{ id: 'fleet' as const, label: 'Fleet & Agents', count: agents.length }] : []),
         { id: 'tenants', label: 'Tenants & Coupons', count: tenants.length },
+        { id: 'blog', label: 'Blog' },
     ];
 
     return (
@@ -311,7 +316,10 @@ export default function AdminPage() {
                         role="tab"
                         aria-selected={activeTab === tab.id}
                         className={activeTab === tab.id ? styles.tabBtnActive : styles.tabBtn}
-                        onClick={() => setActiveTab(tab.id)}
+                        onClick={() => {
+                            setActiveTab(tab.id);
+                            if (tab.id === 'blog') setBlogOpened(true);
+                        }}
                     >
                         <span>{tab.label}</span>
                         {tab.count !== undefined && (
@@ -329,6 +337,12 @@ export default function AdminPage() {
                     onRangeChange={handleRangeChange}
                     onRefresh={() => refreshAnalytics(analyticsRange)}
                 />
+            )}
+
+            {blogOpened && (
+                <div hidden={activeTab !== 'blog'}>
+                    <AdminBlogTab />
+                </div>
             )}
 
             {activeTab === 'memory' && (
