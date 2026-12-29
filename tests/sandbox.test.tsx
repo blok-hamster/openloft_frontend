@@ -38,7 +38,7 @@ describe('the Sandbox', () => {
     const start = async () => {
         const user = userEvent.setup();
         render(<SandboxPage />);
-        await user.selectOptions(screen.getByLabelText('Try a template'), 'Customer support: an order, a new address, and a refund');
+        await user.selectOptions(screen.getByLabelText('Try a template'), 'Customer support: an order, a new address, and a refund (30 messages)');
         /* Every step is there from the start. */
         expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
             'Add a chat', 'Check who is speaking', 'Ask up to three questions', 'Run it', 'See the results',
@@ -51,7 +51,7 @@ describe('the Sandbox', () => {
 
     it('replays an example, shows both answers, and erases every conversation it wrote', async () => {
         await start();
-        expect(await screen.findByText(/more tokens with OpenLoft/)).toBeInTheDocument();
+        expect(await screen.findByText(/where OpenLoft starts to use less/)).toBeInTheDocument();
         await waitFor(() => expect(screen.getAllByText('Bristol')).toHaveLength(6));
         await waitFor(() => expect(left()).toEqual([]));
         const written = new Set([...api.rememberMemory.mock.calls, ...api.chatMemory.mock.calls].map(([c]) => c.conversationId));
@@ -60,6 +60,16 @@ describe('the Sandbox', () => {
         for (const id of written) expect(erased).toContain(id);
         /* The rest of someone's memory is another scope. */
         for (const [call] of api.rememberMemory.mock.calls) expect(call.agentId).toBe('sandbox');
+    });
+
+    it('wins on the long template, with every token counted', async () => {
+        const user = userEvent.setup();
+        render(<SandboxPage />);
+        await user.selectOptions(screen.getByLabelText('Try a template'), 'Home planner: a kitchen over many weeks, with a budget and dates that move (100 messages)');
+        /* As much as it really recalls: about 500 tokens. */
+        api.recallMemory.mockResolvedValue({ context: 'x'.repeat(2_000) });
+        await user.click(screen.getByRole('button', { name: 'Run' }));
+        expect(await screen.findByText(/fewer tokens with OpenLoft/)).toBeInTheDocument();
     });
 
     it('keeps what it measured and still erases when the service fails', async () => {

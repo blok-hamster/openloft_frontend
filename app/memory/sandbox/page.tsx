@@ -155,7 +155,7 @@ export default function SandboxPage() {
                         >
                             <option value="" disabled>{template ? template.name : 'Try a template'}</option>
                             {TEMPLATES.map((t, i) => (
-                                <option key={t.name} value={i}>{t.name}: {t.about.toLowerCase()}</option>
+                                <option key={t.name} value={i}>{t.name}: {t.about.toLowerCase()} ({t.chat.split('\n').length} messages)</option>
                             ))}
                         </select>
                     </div>

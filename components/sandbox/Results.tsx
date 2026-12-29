@@ -30,7 +30,7 @@ export default function Results({ turns, answers, messages }: { turns: Measured[
     return (
         <section className={styles.results} aria-label="Results">
             <p className={styles.headline}>
-                {percent === 0 ? <><strong>Same</strong> tokens either way</> : <><strong>{percent}%</strong> {saved > 0 ? 'fewer' : 'more'} tokens with OpenLoft</>}
+                {later ? <><strong>{later}</strong> messages is about where OpenLoft starts to use less</> : percent === 0 ? <><strong>Same</strong> tokens either way</> : <><strong>{percent}%</strong> {saved > 0 ? 'fewer' : 'more'} tokens with OpenLoft</>}
             </p>
             <div className={styles.tableScroll}>
                 <table>
@@ -49,10 +49,10 @@ export default function Results({ turns, answers, messages }: { turns: Measured[
                     {reading === 0
                         ? `OpenLoft saves ${BATCH} messages at a time, so a chat this short is sent whole.`
                         : since === null
-                          ? `This chat is too short to save anything.${later ? ` If it went on like this, OpenLoft would cost less from about message ${later}.` : ' OpenLoft pays off as a chat gets long.'}`
+                          ? `At ${messages} messages, OpenLoft used ${percent}% more. ${later ? 'The message where that turns around is an estimate, for a chat that goes on like this one.' : 'It pays off as a chat gets long.'}`
                           : since > 1
-                            ? `It costs more at first, and less from user message ${since} on.`
-                            : 'It costs less from the first message.'}
+                            ? `OpenLoft uses more at first, and less in all from user message ${since} on.`
+                            : 'OpenLoft uses less from the first message.'}
                 </p>
             )}
             {reading > 0 && (
@@ -60,6 +60,11 @@ export default function Results({ turns, answers, messages }: { turns: Measured[
                     {estimated
                         ? 'What OpenLoft used is an estimate, with about 2,500 tokens of its own instructions in every save.'
                         : 'What OpenLoft used is the count from its AI model, instructions and answers included.'}
+                </p>
+            )}
+            {messages > 0 && (
+                <p className={styles.sum}>
+                    This counts tokens, not money. AI providers charge less for text they have just seen, which makes resending a chat cheaper.
                 </p>
             )}
             {missed > 0 && (

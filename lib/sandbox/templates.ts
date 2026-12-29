@@ -1,3 +1,5 @@
+import { KITCHEN } from './long';
+
 /** Made-up chats, each with facts that change on the way and questions that depend on them. */
 export interface Template {
     name: string;
@@ -7,6 +9,12 @@ export interface Template {
 }
 
 export const TEMPLATES: Template[] = [
+    {
+        name: 'Home planner',
+        about: 'A kitchen over many weeks, with a budget and dates that move',
+        questions: ['When does the work start, and when do my parents visit?', 'What is my budget now, and what did we leave out to keep to it?', 'What did we choose for the worktop, the floor and the tiles?'],
+        chat: KITCHEN,
+    },
     {
         name: 'Customer support',
         about: 'An order, a new address, and a refund',
