@@ -108,6 +108,7 @@ export async function runSandbox({ runId, messages, questions, client, signal, o
 
     let saved = 0;
     let missed = 0;
+    let size = BATCH;
     /** What is sent word for word up to message `end`: all that is not saved, and a few before it. */
     const unsaved = (end: number) => messages.slice(Math.max(0, Math.min(saved, end - RECENT)), end);
 
@@ -128,20 +129,32 @@ export async function runSandbox({ runId, messages, questions, client, signal, o
             continue;
         }
 
-        if (signal.aborted) return;
-        const text = transcript(messages.slice(saved, to));
-        try {
-            const { usage, updates_ingested: facts = 0 } = await client.remember({ messages: [{ role: 'user', content: text }], ...scope });
-            saved = to;
-            missed = 0;
-            onMeasured(usage
-                ? { ...last, reading: usage.input_tokens + usage.output_tokens }
-                : { ...last, reading: INSTRUCTIONS + tokensOf(text) + PER_FACT * facts, estimated: true });
-        } catch (err) {
-            /* One slow save must not throw away the run. Its messages go into the next one. */
-            if (!isRetryable(err) || ++missed === MAX_MISSED) throw err;
-            onMeasured({ ...last, reading: INSTRUCTIONS + tokensOf(text), estimated: true, missed: true });
+        /* Oldest first, and never more than one save can hold, also when an earlier one failed. */
+        const read: Measured = { ...last };
+        while (saved < to) {
+            if (signal.aborted) return;
+            const end = Math.min(saved + size, to);
+            const text = transcript(messages.slice(saved, end));
+            try {
+                const { usage, updates_ingested: facts = 0 } = await client.remember({ messages: [{ role: 'user', content: text }], ...scope });
+                saved = end;
+                missed = 0;
+                if (usage) read.reading += usage.input_tokens + usage.output_tokens;
+                else {
+                    read.reading += INSTRUCTIONS + tokensOf(text) + PER_FACT * facts;
+                    read.estimated = true;
+                }
+            } catch (err) {
+                /* One slow save must not throw away the run. Its messages are sent whole until a smaller one works. */
+                if (!isRetryable(err) || ++missed === MAX_MISSED) throw err;
+                size = Math.ceil(size / 2);
+                read.reading += INSTRUCTIONS + tokensOf(text);
+                read.estimated = true;
+                read.missed = true;
+                break;
+            }
         }
+        onMeasured(read);
     }
 
     const recent = unsaved(messages.length);

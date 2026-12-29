@@ -30,7 +30,7 @@ export default function Results({ turns, answers, messages }: { turns: Measured[
     return (
         <section className={styles.results} aria-label="Results">
             <p className={styles.headline}>
-                {later ? <><strong>{later}</strong> messages is about where OpenLoft starts to use less</> : percent === 0 ? <><strong>Same</strong> tokens either way</> : <><strong>{percent}%</strong> {saved > 0 ? 'fewer' : 'more'} tokens with OpenLoft</>}
+                {messages === 0 ? 'Counting every token as the chat plays' : later ? <><strong>{later}</strong> messages is about where OpenLoft starts to use less</> : percent === 0 ? <><strong>Same</strong> tokens either way</> : <><strong>{percent}%</strong> {saved > 0 ? 'fewer' : 'more'} tokens with OpenLoft</>}
             </p>
             <div className={styles.tableScroll}>
                 <table>

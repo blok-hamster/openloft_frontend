@@ -161,7 +161,7 @@ describe('the comparison', () => {
         expect(paysOffAt(await run(service().client, chat(at + 40)), at + 40)).toBeNull();
     });
 
-    it('sends a slow save’s messages whole and saves them with the next, and gives up when the service is down', async () => {
+    it('sends a slow save’s messages whole and saves them in smaller parts, and gives up when the service is down', async () => {
         const slow = { response: { data: { retryable: true } } };
         let calls = 0;
         const sent: string[] = [];
@@ -175,7 +175,7 @@ describe('the comparison', () => {
         const turns = await run(client, chat(24));
         expect(turns[4].missed).toBe(true);
         expect(turns[5].withMemory).toBe(110);
-        expect(sent[0].split('\n')).toHaveLength(20);
+        expect(sent.map((text) => text.split('\n').length)).toEqual([5, 5, 5, 5]);
         await expect(run(service({ remember: async () => { throw slow; } }).client, chat(60))).rejects.toBe(slow);
     });
 
