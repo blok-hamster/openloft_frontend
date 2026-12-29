@@ -205,6 +205,24 @@ describe('the comparison', () => {
         }
     });
 
+    it('asks a question again when the answer was too slow', async () => {
+        vi.useFakeTimers();
+        try {
+            const reply = vi.fn().mockRejectedValueOnce({ response: { data: { retryable: true } } }).mockResolvedValue({ reply: 'Ada' });
+            const onAnswer = vi.fn();
+            const running = runSandbox({
+                runId: 'r', messages: chat(12), questions: ['Who?'], client: service({ chat: reply }).client,
+                signal: new AbortController().signal, onMeasured: () => {}, onAnswer,
+            });
+            await vi.runAllTimersAsync();
+            await running;
+            expect(reply).toHaveBeenCalledTimes(3);
+            expect(onAnswer).toHaveBeenCalledOnce();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('stops when asked', async () => {
         const { client, chats } = service();
         await run(client, chat(26), ['Who?'], new AbortController(), 5);

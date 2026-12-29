@@ -78,12 +78,12 @@ const pause = (signal: AbortSignal) =>
         signal.addEventListener('abort', () => (clearTimeout(timer), resolve()), { once: true });
     });
 /** Asks again after a pause while the provider says "too many requests", up to three times. */
-async function patiently<T>(signal: AbortSignal, ask: () => Promise<T>): Promise<T> {
+async function patiently<T>(signal: AbortSignal, ask: () => Promise<T>, isWorthIt = isRateLimited): Promise<T> {
     for (let left = 3; ; left--) {
         try {
             return await ask();
         } catch (err) {
-            if (!isRateLimited(err) || left === 0 || signal.aborted) throw err;
+            if (!isWorthIt(err) || left === 0 || signal.aborted) throw err;
             await pause(signal);
             if (signal.aborted) throw err;
         }
@@ -194,14 +194,18 @@ export async function runSandbox({ runId, messages, questions, client, signal, o
         onMeasured(read);
     }
 
+    /* By now the whole chat has played, so one slow answer must not end the run. */
+    const answer = (input: Parameters<MemoryClient['chat']>[0]) =>
+        patiently(signal, () => client.chat(input), (err) => isRateLimited(err) || isRetryable(err));
+
     const recent = unsaved(messages.length);
     for (const [i, question] of questions.entries()) {
         if (signal.aborted) return;
         const recalled = await recall(question);
         const [full, short] = await Promise.all([
             /* A conversation of its own, with no memory to help it. */
-            patiently(signal, () => client.chat({ message: question, history: wholeHistory(messages), conversationId: `${runId}-full-${i}`, agentId: AGENT_ID })),
-            patiently(signal, () => client.chat({ message: question, history: recent, ...scope })),
+            answer({ message: question, history: wholeHistory(messages), conversationId: `${runId}-full-${i}`, agentId: AGENT_ID }),
+            answer({ message: question, history: recent, ...scope }),
         ]);
         onAnswer({
             question,
