@@ -243,8 +243,8 @@ export function guessRoles(chat: Chat): Record<string, Role> {
     return roles;
 }
 
-/** What one run may cost. The server also takes at most 100 messages of history. */
-export const MAX_MESSAGES = 100;
+/** What one run may cost. */
+export const MAX_MESSAGES = 200;
 const MAX_CHARS = 200_000;
 const MAX_MESSAGE_CHARS = 30_000;
 

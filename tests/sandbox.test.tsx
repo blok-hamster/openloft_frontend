@@ -65,9 +65,9 @@ describe('the Sandbox', () => {
     it('wins on the long template, with every token counted', async () => {
         const user = userEvent.setup();
         render(<SandboxPage />);
-        await user.selectOptions(screen.getByLabelText('Try a template'), 'Home planner: a kitchen over many weeks, with a budget and dates that move (100 messages)');
-        /* As much as it really recalls: about 500 tokens. */
-        api.recallMemory.mockResolvedValue({ context: 'x'.repeat(2_000) });
+        await user.selectOptions(screen.getByLabelText('Try a template'), 'Home planner: a kitchen over many weeks, with a budget and dates that move (200 messages)');
+        /* As much as it recalled late in a real run: about 1,500 tokens. */
+        api.recallMemory.mockResolvedValue({ context: 'x'.repeat(6_000) });
         await user.click(screen.getByRole('button', { name: 'Run' }));
         expect(await screen.findByText(/fewer tokens with OpenLoft/)).toBeInTheDocument();
     });

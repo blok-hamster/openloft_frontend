@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { DATA_FORMATS } from '@/lib/sandbox/formats';
 import { guessRoles, parseChats, toMessages } from '@/lib/sandbox/parse';
 import type { Message } from '@/lib/sandbox/parse';
-import { INSTRUCTIONS, paysOffAt, runSandbox, totalsOf, type Measured, type MemoryClient } from '@/lib/sandbox/run';
+import { INSTRUCTIONS, paysOffAt, runSandbox, totalsOf, wholeHistory, type Measured, type MemoryClient } from '@/lib/sandbox/run';
 
 /* People bring whatever they have. Each case is a real export's shape. */
 
@@ -76,10 +76,10 @@ describe('reads', () => {
     );
 });
 
-it('uses the first 100 messages of a long chat, and says how many there were', () => {
-    const chat = { title: '', turns: Array.from({ length: 180 }, (_, i) => ({ speaker: i % 2 ? 'assistant' : 'user', content: 'x' })) };
+it('uses the first 200 messages of a long chat, and says how many there were', () => {
+    const chat = { title: '', turns: Array.from({ length: 280 }, (_, i) => ({ speaker: i % 2 ? 'assistant' : 'user', content: 'x' })) };
     const { messages, total } = toMessages(chat, guessRoles(chat));
-    expect([messages.length, total]).toEqual([100, 180]);
+    expect([messages.length, total]).toEqual([200, 280]);
 });
 
 describe('the comparison', () => {
@@ -175,8 +175,18 @@ describe('the comparison', () => {
         const turns = await run(client, chat(24));
         expect(turns[4].missed).toBe(true);
         expect(turns[5].withMemory).toBe(110);
-        expect(sent.map((text) => text.split('\n').length)).toEqual([5, 5, 5, 5]);
+        expect(sent.map((text) => text.split('\n').length)).toEqual([5, 10, 5]);
         await expect(run(service({ remember: async () => { throw slow; } }).client, chat(60))).rejects.toBe(slow);
+    });
+
+    it('sends a very long chat in full, in no more messages than the service reads', () => {
+        const long = chat(180);
+        const history = wholeHistory(long);
+        expect(history).toHaveLength(100);
+        const text = history.map((m) => m.content).join('\n');
+        for (const m of long) expect(text).toContain(m.content);
+        expect(history.at(-1)).toEqual(long.at(-1));
+        expect(wholeHistory(chat(30))).toEqual(chat(30));
     });
 
     it('waits and asks again when the AI provider is busy, and counts nothing for it', async () => {

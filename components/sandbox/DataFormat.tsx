@@ -23,7 +23,7 @@ export default function DataFormat() {
                 {about} <a href={`data:${type};charset=utf-8,${encodeURIComponent(example)}`} download={file}>Download this example</a>
             </p>
             <p className={styles.note}>
-                Exports from ChatGPT, Claude and WhatsApp work as they are. Files can be up to 100 MB, and a run reads the first 100 messages
+                Exports from ChatGPT, Claude and WhatsApp work as they are. Files can be up to 100 MB, and a run reads the first 200 messages
                 of one chat. Nothing leaves your browser until you run it.
             </p>
         </section>

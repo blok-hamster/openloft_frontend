@@ -94,6 +94,17 @@ async function patiently<T>(signal: AbortSignal, ask: () => Promise<T>): Promise
 const transcript = (messages: Message[]) =>
     messages.map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`).join('\n');
 
+/** The service reads only the last 100 messages of history, and drops the rest without a word. */
+const MAX_HISTORY = 100;
+/** The whole chat in no more than that, with the earliest messages put together in pairs. */
+export function wholeHistory(messages: Message[]): Message[] {
+    const pairs = Math.max(0, messages.length - MAX_HISTORY);
+    return [
+        ...Array.from({ length: pairs }, (_, i): Message => ({ role: 'user', content: transcript(messages.slice(2 * i, 2 * i + 2)) })),
+        ...messages.slice(2 * pairs),
+    ];
+}
+
 /** How many messages are saved in all. The rest are few enough to send whole. */
 const savedCount = (length: number, questions: number) => {
     const full = Math.floor(length / BATCH) * BATCH;
@@ -162,6 +173,8 @@ export async function runSandbox({ runId, messages, questions, client, signal, o
                     client.remember({ messages: [{ role: 'user', content: text }], ...scope }));
                 saved = end;
                 missed = 0;
+                /* Small saves cost the most, so go back to full ones as soon as they work. */
+                size = Math.min(BATCH, size * 2);
                 if (usage) read.reading += usage.input_tokens + usage.output_tokens;
                 else {
                     read.reading += INSTRUCTIONS + tokensOf(text) + PER_FACT * facts;
@@ -187,7 +200,7 @@ export async function runSandbox({ runId, messages, questions, client, signal, o
         const recalled = await recall(question);
         const [full, short] = await Promise.all([
             /* A conversation of its own, with no memory to help it. */
-            patiently(signal, () => client.chat({ message: question, history: messages, conversationId: `${runId}-full-${i}`, agentId: AGENT_ID })),
+            patiently(signal, () => client.chat({ message: question, history: wholeHistory(messages), conversationId: `${runId}-full-${i}`, agentId: AGENT_ID })),
             patiently(signal, () => client.chat({ message: question, history: recent, ...scope })),
         ]);
         onAnswer({
