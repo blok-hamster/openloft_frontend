@@ -138,6 +138,25 @@ export default function AdminMemoryTab({ data, loading, onRefresh }: AdminMemory
     loadConnections(selectedTenantId);
   }, [selectedTenantId, loadConnections]);
 
+  const included = data?.planCredits?.[planTier];
+
+  /** Shows what the plan brings. It never lowers what they have. */
+  const fillPlanCredits = (amount: number) => {
+    setCreditCap(String(amount));
+    if (planTier !== 'free') setCreditBalance((now) => String(Math.max(Number(now) || 0, amount)));
+  };
+
+  const changeTier = (tier: string) => {
+    if (!selectedAccount) return;
+    setPlanTier(tier);
+    const credits = data?.planCredits?.[tier];
+    const same = tier === selectedAccount.subscriptionTier || credits === undefined;
+    setCreditCap(String(same ? selectedAccount.creditCap : credits));
+    setCreditBalance(
+      String(same || tier === 'free' ? selectedAccount.creditBalance : Math.max(selectedAccount.creditBalance, credits)),
+    );
+  };
+
   const handleSavePlan = async () => {
     if (!selectedAccount) return;
     const bal = Number(creditBalance);
@@ -155,15 +174,24 @@ export default function AdminMemoryTab({ data, loading, onRefresh }: AdminMemory
       toast('Monthly quota overrides must be blank (plan default) or non-negative integers', 'error');
       return;
     }
-    const payload: Parameters<typeof adminUpdateTenantPlan>[1] = {
-      subscriptionTier: planTier,
-      creditBalance: bal,
-      creditCap: cap,
-    };
+    /* Only what was changed. The balance moves while this is open, and sending
+       the old one back would undo what they spent. */
+    const payload: Parameters<typeof adminUpdateTenantPlan>[1] = {};
+    if (planTier !== selectedAccount.subscriptionTier) {
+      payload.subscriptionTier = planTier;
+      /* The amounts on screen are already the new plan's. */
+      if (included !== undefined) payload.syncCapToTier = false;
+    }
+    if (bal !== selectedAccount.creditBalance) payload.creditBalance = bal;
+    if (cap !== selectedAccount.creditCap) payload.creditCap = cap;
     const prevWriteLim = selectedAccount.monthlyWriteLimit ?? null;
     const prevReadLim = selectedAccount.monthlyReadLimit ?? null;
     if (writeLim !== prevWriteLim) payload.monthlyWriteLimit = writeLim;
     if (readLim !== prevReadLim) payload.monthlyReadLimit = readLim;
+    if (Object.keys(payload).length === 0) {
+      toast('Nothing has changed', 'info');
+      return;
+    }
 
     setSavingPlan(true);
     try {
@@ -564,7 +592,7 @@ export default function AdminMemoryTab({ data, loading, onRefresh }: AdminMemory
                 <Select
                   label="Subscription Tier"
                   value={planTier}
-                  onChange={(e) => setPlanTier(e.target.value)}
+                  onChange={(e) => changeTier(e.target.value)}
                   options={TIER_OPTIONS}
                 />
                 <Input
@@ -603,6 +631,11 @@ export default function AdminMemoryTab({ data, loading, onRefresh }: AdminMemory
                 />
               </div>
               <div className={styles.modalSectionFooter}>
+                {included !== undefined && Number(creditCap) !== included && (
+                  <Button type="button" variant="secondary" size="sm" onClick={() => fillPlanCredits(included)}>
+                    Use the plan’s ${included}
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="primary"
