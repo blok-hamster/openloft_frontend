@@ -594,6 +594,17 @@ export interface IMonthlyMemoryUsage {
     apiKeyLimit: number | null;
 }
 
+/** Use beyond the plan's monthly amounts. */
+export interface IExtraUsage {
+    /** False on Free, which always stops at its limit. */
+    available: boolean;
+    /** Null while it is off. */
+    monthlyCapUsd: number | null;
+    spentUsd: number;
+    writeUsdPer1000: number;
+    readUsdPer1000: number;
+}
+
 export interface IBillingSummary {
     creditBalance: number;
     creditCap?: number;
@@ -615,12 +626,17 @@ export interface IBillingSummary {
     stripeSubscriptionId: boolean;
     stripeConfigured?: boolean;
     monthlyUsage?: IMonthlyMemoryUsage;
+    extraUsage?: IExtraUsage;
     plans?: IPlanDefinition[];
 }
 
 export const getBilling = async (tenantId: string): Promise<IBillingSummary> => {
     const { data } = await api.get<IBillingSummary>(`/tenants/${tenantId}/billing`);
     return data;
+};
+
+export const updateExtraUsage = async (tenantId: string, monthlyCapUsd: number | null): Promise<void> => {
+    await api.put(`/tenants/${tenantId}/extra-usage`, { monthlyCapUsd });
 };
 
 export const updateSubscription = async (tenantId: string, tier: string): Promise<any> => {

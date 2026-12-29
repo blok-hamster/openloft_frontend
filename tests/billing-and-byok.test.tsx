@@ -12,6 +12,7 @@ const apiMocks = vi.hoisted(() => ({
     getBilling: vi.fn(),
     createCheckoutSession: vi.fn(),
     createPortalSession: vi.fn(),
+    updateExtraUsage: vi.fn(),
     getMemoryLlmConfig: vi.fn(),
     listMemoryLlmModels: vi.fn(),
     updateMemoryLlmConfig: vi.fn(),
@@ -43,6 +44,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
         getBilling: apiMocks.getBilling,
         createCheckoutSession: apiMocks.createCheckoutSession,
         createPortalSession: apiMocks.createPortalSession,
+        updateExtraUsage: apiMocks.updateExtraUsage,
         getMemoryLlmConfig: apiMocks.getMemoryLlmConfig,
         listMemoryLlmModels: apiMocks.listMemoryLlmModels,
         updateMemoryLlmConfig: apiMocks.updateMemoryLlmConfig,
@@ -153,6 +155,59 @@ describe('BillingPage (memory-first tiers + bug fixes)', () => {
             'href',
             '/memory/settings',
         );
+    });
+});
+
+describe('Use beyond the plan', () => {
+    const show = async (tier: 'free' | 'pro', extraUsage?: object) => {
+        apiMocks.getBilling.mockResolvedValue({
+            creditBalance: 5, subscriptionTier: tier, canonicalTier: tier, burnRate: 0, estimatedDaysRemaining: null,
+            llmKeyType: 'platform', memoryLlmMode: 'byok', stripeCustomerId: true, stripeSubscriptionId: true,
+            extraUsage: extraUsage && {
+                available: tier !== 'free', monthlyCapUsd: null, spentUsd: 0, writeUsdPer1000: 1, readUsdPer1000: 0.1, ...extraUsage,
+            },
+        });
+        const { default: BillingPage } = await import('../app/dashboard/billing/page');
+        render(<BillingPage />);
+        await screen.findByRole('heading', { name: 'Billing & Plan' });
+        return userEvent.setup();
+    };
+
+    it('turns on with a cap, shows what was spent, and turns off', async () => {
+        apiMocks.updateExtraUsage.mockResolvedValue(undefined);
+        const user = await show('pro', { spentUsd: 1.5 });
+        expect(screen.getByText(/\$1\.00 per 1,000 writes and \$0\.10 per 1,000 reads/)).toHaveTextContent('even with your own AI key');
+
+        const cap = screen.getByLabelText('Most to spend a month ($)');
+        await user.clear(cap);
+        await user.type(cap, '30');
+        await user.click(screen.getByRole('button', { name: 'Turn on' }));
+        expect(apiMocks.updateExtraUsage).toHaveBeenLastCalledWith('org_123', 30);
+        expect(await screen.findByText('$1.50 of $30 this month')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Turn off' }));
+        expect(apiMocks.updateExtraUsage).toHaveBeenLastCalledWith('org_123', null);
+        expect(await screen.findByRole('button', { name: 'Turn on' })).toBeInTheDocument();
+    });
+
+    it('stays off when saving fails or the cap is empty', async () => {
+        apiMocks.updateExtraUsage.mockRejectedValue(new Error('down'));
+        const user = await show('pro', {});
+        await user.click(screen.getByRole('button', { name: 'Turn on' }));
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Turn on' })).toBeEnabled());
+        await user.clear(screen.getByLabelText('Most to spend a month ($)'));
+        await user.click(screen.getByRole('button', { name: 'Turn on' }));
+        expect(apiMocks.updateExtraUsage).toHaveBeenCalledOnce();
+        expect(screen.getByText('Off')).toBeInTheDocument();
+    });
+
+    it('is only described on Free, and hidden on a server that does not have it', async () => {
+        await show('free', {});
+        expect(screen.getByText(/On Free, memory stops/)).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Turn on' })).toBeNull();
+        cleanup();
+        await show('pro');
+        expect(screen.queryByText('Extra use')).toBeNull();
     });
 });
 
