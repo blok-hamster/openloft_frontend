@@ -12,7 +12,7 @@ export const TEMPLATES: Template[] = [
     {
         name: 'Home planner',
         about: 'A kitchen over many weeks, with a budget and dates that move',
-        questions: ['When does the work start, and when do my parents visit?', 'What is my budget now, and what did we leave out to keep to it?', 'What did we choose for the worktop, the floor and the tiles?'],
+        questions: ['On what date did the old kitchen come out, and on what date do my parents arrive?', 'What is my budget now, and what did we leave out to keep to it?', 'What did we choose for the worktop, the floor and the tiles?'],
         chat: KITCHEN,
     },
     {
