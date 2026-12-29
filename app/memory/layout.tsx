@@ -127,7 +127,7 @@ export default function MemoryLayout({ children }: { children: ReactNode }) {
                         </Link>
                     );
                 })}
-                {user?.role === 'platform_admin' && (
+                {(user?.role === 'platform_admin' || !!user?.adminAreas?.length) && (
                     <Link
                         href="/admin"
                         className={isRouteActive(pathname, '/admin') ? styles.sidebarLinkActive : styles.sidebarLink}
