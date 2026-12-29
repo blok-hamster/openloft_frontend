@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DATA_FORMATS } from '@/lib/sandbox/formats';
 import { guessRoles, parseChats, toMessages } from '@/lib/sandbox/parse';
 import type { Message } from '@/lib/sandbox/parse';
@@ -177,6 +177,22 @@ describe('the comparison', () => {
         expect(turns[5].withMemory).toBe(110);
         expect(sent.map((text) => text.split('\n').length)).toEqual([5, 5, 5, 5]);
         await expect(run(service({ remember: async () => { throw slow; } }).client, chat(60))).rejects.toBe(slow);
+    });
+
+    it('waits and asks again when the AI provider is busy, and counts nothing for it', async () => {
+        vi.useFakeTimers();
+        try {
+            const usage = { input_tokens: 2800, output_tokens: 200 };
+            const remember = vi.fn().mockRejectedValueOnce({ response: { status: 429 } }).mockResolvedValue({ usage });
+            const running = run(service({ remember }).client, chat(12));
+            await vi.runAllTimersAsync();
+            const turns = await running;
+            expect(remember).toHaveBeenCalledTimes(2);
+            expect(turns[4]).toMatchObject({ reading: 3000 });
+            expect(turns[4].missed).toBeUndefined();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('stops when asked', async () => {

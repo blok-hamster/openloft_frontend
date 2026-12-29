@@ -68,6 +68,28 @@ const MAX_MISSED = 3;
 const isRetryable = (err: unknown) =>
     (err as { response?: { data?: { retryable?: boolean } } })?.response?.data?.retryable === true;
 
+/** The AI provider turned the request away before reading it, so it cost nothing. Free models do this often. */
+const isRateLimited = (err: unknown) => (err as { response?: { status?: number } })?.response?.status === 429;
+const PAUSE = 20_000;
+/** Resolves early when stopped. */
+const pause = (signal: AbortSignal) =>
+    new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, PAUSE);
+        signal.addEventListener('abort', () => (clearTimeout(timer), resolve()), { once: true });
+    });
+/** Asks again after a pause while the provider says "too many requests", up to three times. */
+async function patiently<T>(signal: AbortSignal, ask: () => Promise<T>): Promise<T> {
+    for (let left = 3; ; left--) {
+        try {
+            return await ask();
+        } catch (err) {
+            if (!isRateLimited(err) || left === 0 || signal.aborted) throw err;
+            await pause(signal);
+            if (signal.aborted) throw err;
+        }
+    }
+}
+
 /** Told as one message: the service saves facts only from the last one it is given. */
 const transcript = (messages: Message[]) =>
     messages.map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`).join('\n');
@@ -136,7 +158,8 @@ export async function runSandbox({ runId, messages, questions, client, signal, o
             const end = Math.min(saved + size, to);
             const text = transcript(messages.slice(saved, end));
             try {
-                const { usage, updates_ingested: facts = 0 } = await client.remember({ messages: [{ role: 'user', content: text }], ...scope });
+                const { usage, updates_ingested: facts = 0 } = await patiently(signal, () =>
+                    client.remember({ messages: [{ role: 'user', content: text }], ...scope }));
                 saved = end;
                 missed = 0;
                 if (usage) read.reading += usage.input_tokens + usage.output_tokens;
@@ -145,6 +168,7 @@ export async function runSandbox({ runId, messages, questions, client, signal, o
                     read.estimated = true;
                 }
             } catch (err) {
+                if (signal.aborted) return;
                 /* One slow save must not throw away the run. Its messages are sent whole until a smaller one works. */
                 if (!isRetryable(err) || ++missed === MAX_MISSED) throw err;
                 size = Math.ceil(size / 2);
@@ -163,8 +187,8 @@ export async function runSandbox({ runId, messages, questions, client, signal, o
         const recalled = await recall(question);
         const [full, short] = await Promise.all([
             /* A conversation of its own, with no memory to help it. */
-            client.chat({ message: question, history: messages, conversationId: `${runId}-full-${i}`, agentId: AGENT_ID }),
-            client.chat({ message: question, history: recent, ...scope }),
+            patiently(signal, () => client.chat({ message: question, history: messages, conversationId: `${runId}-full-${i}`, agentId: AGENT_ID })),
+            patiently(signal, () => client.chat({ message: question, history: recent, ...scope })),
         ]);
         onAnswer({
             question,
