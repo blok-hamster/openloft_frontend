@@ -9,7 +9,7 @@ import { createCoupon, deactivateCoupon, getCoupons, type ICoupon } from '@/lib/
 import { adminErrorMessage } from '@/lib/adminTeam';
 import styles from './Admin.module.css';
 
-const PLANS = [{ value: 'pro', label: 'Pro ($20/mo)' }, { value: 'scale', label: 'Scale ($199/mo)' }];
+const PLANS = [{ value: 'pro', label: 'Pro' }, { value: 'scale', label: 'Scale' }];
 
 const EMPTY = {
     tier: 'pro',
