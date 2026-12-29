@@ -138,6 +138,17 @@
     font-family: var(--font-family-mono);
 }
 
+/* Buttons drop under the amount where there is no room beside it. */
+.capRow {
+    composes: customTopupRow;
+    flex-wrap: wrap;
+}
+
+.capInput {
+    composes: customTopupInput;
+    flex: 1 1 120px;
+}
+
 /* Quota bars */
 .quotaList {
     display: flex;

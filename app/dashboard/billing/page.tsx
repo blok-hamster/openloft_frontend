@@ -15,6 +15,7 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import SkeletonLoader from '@/components/ui/SkeletonLoader';
 import styles from '@/components/dashboard/Dashboard.module.css';
+import ExtraUsage from './ExtraUsage';
 import bill from './Billing.module.css';
 import {
     Activity,
@@ -480,7 +481,17 @@ export default function BillingPage() {
                     </div>
                     <p className={bill.balanceMeta} style={{ marginTop: 14 }}>
                         Quotas reset on the 1st of each UTC month and apply to both Platform Credits and BYOK.
+                        One write covers up to 10 messages.
                     </p>
+                    {billing?.extraUsage && user?.tenantId && (
+                        <ExtraUsage
+                            tenantId={user.tenantId}
+                            usage={billing.extraUsage}
+                            onSaved={(monthlyCapUsd) =>
+                                setBilling((b) => (b?.extraUsage ? { ...b, extraUsage: { ...b.extraUsage, monthlyCapUsd } } : b))
+                            }
+                        />
+                    )}
                 </Card>
 
                 {/* Card 3: Usage Forecast & Active LLM Engine */}
@@ -522,7 +533,7 @@ export default function BillingPage() {
                                 <>
                                     Using <strong>{billing?.memoryLlmProvider}/{billing?.memoryLlmModel}</strong>{' '}
                                     (••••{billing?.memoryLlmKeyLast4 ?? 'saved'}). <strong>$0.00</strong>{' '}
-                                    OpenLoft credits debited per write.
+                                    OpenLoft credits debited for the AI model.
                                 </>
                             ) : (
                                 <>
