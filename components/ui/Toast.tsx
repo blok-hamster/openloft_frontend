@@ -1,7 +1,6 @@
 'use client';
 
 import { createContext, useContext, useState, useCallback, useRef, ReactNode } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import styles from './UI.module.css';
 
 type ToastVariant = 'success' | 'error' | 'info';
@@ -70,29 +69,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 the reason the user is looking elsewhere and can wait for
                 the queue to be read. */}
             <div className={styles.toastContainer} role="status" aria-live="polite" aria-atomic="false">
-                <AnimatePresence>
-                    {toasts.map((t) => (
-                        <motion.div
-                            key={t.id}
-                            className={variantClass[t.variant]}
-                            role={t.variant === 'error' ? 'alert' : undefined}
-                            initial={{ opacity: 0, y: 20, scale: 0.95 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                            transition={{ duration: 0.2 }}
+                {toasts.map((t) => (
+                    <div
+                        key={t.id}
+                        className={variantClass[t.variant]}
+                        role={t.variant === 'error' ? 'alert' : undefined}
+                    >
+                        <span>{t.message}</span>
+                        <button
+                            type="button"
+                            className={styles.toastDismiss}
+                            aria-label="Dismiss notification"
+                            onClick={() => dismiss(t.id)}
                         >
-                            <span>{t.message}</span>
-                            <button
-                                type="button"
-                                className={styles.toastDismiss}
-                                aria-label="Dismiss notification"
-                                onClick={() => dismiss(t.id)}
-                            >
-                                ×
-                            </button>
-                        </motion.div>
-                    ))}
-                </AnimatePresence>
+                            ×
+                        </button>
+                    </div>
+                ))}
             </div>
         </ToastContext.Provider>
     );

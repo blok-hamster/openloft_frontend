@@ -18,6 +18,11 @@
 const STRIDE = 12;
 const TRAIL = 10;
 
+/** Milliseconds between frames. Left alone the brain only sways, which needs
+ *  half as many. Fast screens would otherwise draw 120 or more a second. */
+const FRAME = 1000 / 60;
+const FRAME_AT_REST = 1000 / 30;
+
 /** Mean retrieved context per question, NMAFC paper, Table 1. One dot each. */
 export const TOKENS_RAG = 1461;
 export const TOKENS_NMAFC = 963;
@@ -238,6 +243,13 @@ export function startBrain(canvas: HTMLCanvasElement, story: HTMLElement): () =>
     let disposed = false;
     let last = 0;
     let time = 0;
+    /** When the reader last scrolled or moved the cursor. */
+    let touched = 0;
+    /** Something moved on the page, so positions have to be read again. */
+    let stale = true;
+    /** Drops on a device that cannot keep up. Fewer pixels, same drawing. */
+    let sharpest = 2;
+    let slow = 0;
 
     const pointer = { x: -9999, y: -9999, live: false, nx: 0, ny: 0 };
     const tilt = { x: 0, y: 0 };
@@ -280,13 +292,14 @@ export function startBrain(canvas: HTMLCanvasElement, story: HTMLElement): () =>
         story.style.setProperty('--brain', `${Math.round(fit(place, panels.slice(1)))}px`);
     };
     const resize = () => {
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        dpr = Math.min(window.devicePixelRatio || 1, sharpest);
         width = canvas.clientWidth;
         height = canvas.clientHeight;
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
         ink = (getComputedStyle(canvas).color.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => Number(v) / 255);
         settle();
+        stale = true;
         request();
     };
 
@@ -303,7 +316,8 @@ export function startBrain(canvas: HTMLCanvasElement, story: HTMLElement): () =>
         });
         tops.forEach((top, i) => {
             const shown = clamp(1 - (Math.abs(top) - 0.06) / 0.4);
-            panels[i].style.setProperty('--shown', shown.toFixed(3));
+            const opacity = shown.toFixed(3);
+            if (panels[i].style.getPropertyValue('--shown') !== opacity) panels[i].style.setProperty('--shown', opacity);
             // Phones: words cross-fade in place under the brain instead of
             // scrolling over it. The two ends of the story still scroll.
             const entering = top > 0 && top < 1 && i > 0;
@@ -326,16 +340,42 @@ export function startBrain(canvas: HTMLCanvasElement, story: HTMLElement): () =>
         return room > 0 ? clamp(-r.top / room) : 1;
     };
 
+    const box = (el: HTMLElement | null) => {
+        const c = canvas.getBoundingClientRect();
+        const r = el?.getBoundingClientRect();
+        return r ? { x: (r.left - c.left) * dpr, y: canvas.height - (r.bottom - c.top) * dpr, w: r.width * dpr, h: r.height * dpr } : { x: 0, y: 0, w: 0, h: 0 };
+    };
+
+    /** Everything a frame needs to know about the page. Reading it is the slow
+     *  part, so it happens only after a scroll or a change of size. */
+    const measure = () => ({ at: locate(), drained: progress(panels[3]), shelf: box(archive), stage: box(tokens) });
+    let page = { at: 0, drained: 0, shelf: box(null), stage: box(null) };
+
     const draw = (now: number) => {
         raf = 0;
         if (disposed || !width || !height) return;
+        const i0 = Math.min(Math.round(page.at), POSES.length - 1);
+        const resting = assemble === 1 && now - touched > 1000 && !POSES[i0].stream && !POSES[i0].recall;
+        const gap = now - last;
+        // Screens tick a little early or late, hence the slack.
+        if (last && !stale && gap < (resting ? FRAME_AT_REST : FRAME) - 3) return request();
+        if (last && !resting && gap < 250) {
+            slow = gap > 28 ? slow + 1 : Math.max(0, slow - 1);
+            if (slow > 30 && dpr > 1) {
+                sharpest = Math.max(1, dpr * 0.75);
+                slow = 0;
+                resize();
+            }
+        }
         const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
         last = now;
         const still = calm.matches;
         if (!still) time += dt;
         assemble = still ? 1 : Math.min(1, assemble + dt / 2.1);
 
-        const at = locate();
+        if (stale) page = measure();
+        stale = false;
+        const { at, shelf, stage } = page;
         const i = Math.min(Math.floor(at), POSES.length - 1);
         const from = POSES[i];
         const to = POSES[Math.min(i + 1, POSES.length - 1)];
@@ -344,7 +384,7 @@ export function startBrain(canvas: HTMLCanvasElement, story: HTMLElement): () =>
         for (const k of Object.keys(pose) as (keyof Pose)[]) pose[k] = lerp(from[k], to[k], t);
 
         // Dots leave while the reader scrolls through the chapter about leaving.
-        const drained = still ? 1 : 0.12 + 0.88 * smooth(progress(panels[3]));
+        const drained = still ? 1 : 0.12 + 0.88 * smooth(page.drained);
         const fade = pose.fade * (i >= 3 ? (i === 3 && t === 0 ? drained : drained * (1 - t)) : 0.12);
 
         const ease = 1 - Math.exp(-dt * 5);
@@ -376,13 +416,6 @@ export function startBrain(canvas: HTMLCanvasElement, story: HTMLElement): () =>
         const y = lerp(lead.y, place.y, onward);
         const scale = unit * dpr;
         const [cy, sy, cp, sp] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
-        const box = (el: HTMLElement | null) => {
-            const c = canvas.getBoundingClientRect();
-            const r = el?.getBoundingClientRect();
-            return r ? { x: (r.left - c.left) * dpr, y: H - (r.bottom - c.top) * dpr, w: r.width * dpr, h: r.height * dpr } : { x: 0, y: 0, w: 0, h: 0 };
-        };
-        const shelf = box(archive);
-        const stage = box(tokens);
         const cell = Math.min(stage.h / TOKEN_ROWS, stage.w / (TOKEN_COLS * 2 + 4));
 
         gl.viewport(0, 0, W, H);
@@ -435,12 +468,14 @@ export function startBrain(canvas: HTMLCanvasElement, story: HTMLElement): () =>
         pointer.nx = (pointer.x / width) * 2 - 1;
         pointer.ny = (pointer.y / height) * 2 - 1;
         pointer.live = true;
+        touched = performance.now();
     };
     const onLeave = () => {
         pointer.live = false;
     };
     const wake = () => {
         last = 0;
+        stale = true;
         request();
     };
     const onLost = (e: Event) => {
@@ -448,8 +483,16 @@ export function startBrain(canvas: HTMLCanvasElement, story: HTMLElement): () =>
         disposed = true;
     };
 
+    const onScroll = () => {
+        touched = performance.now();
+        stale = true;
+        request();
+    };
+
     const sizes = new ResizeObserver(resize);
     sizes.observe(canvas);
+    // A late font moves the words without changing the canvas.
+    sizes.observe(story);
     const sight = new IntersectionObserver(([entry]) => {
         onScreen = entry.isIntersecting;
         if (onScreen) wake();
@@ -457,7 +500,7 @@ export function startBrain(canvas: HTMLCanvasElement, story: HTMLElement): () =>
     sight.observe(canvas);
     story.addEventListener('pointermove', onMove);
     story.addEventListener('pointerleave', onLeave);
-    window.addEventListener('scroll', request, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('visibilitychange', wake);
     calm.addEventListener('change', wake);
     const theme = new MutationObserver(resize);
@@ -498,7 +541,7 @@ export function startBrain(canvas: HTMLCanvasElement, story: HTMLElement): () =>
         sight.disconnect();
         story.removeEventListener('pointermove', onMove);
         story.removeEventListener('pointerleave', onLeave);
-        window.removeEventListener('scroll', request);
+        window.removeEventListener('scroll', onScroll);
         document.removeEventListener('visibilitychange', wake);
         calm.removeEventListener('change', wake);
         theme.disconnect();

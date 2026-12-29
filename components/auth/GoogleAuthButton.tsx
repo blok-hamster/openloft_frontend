@@ -1,6 +1,6 @@
 'use client';
 
-import { useGoogleLogin } from '@react-oauth/google';
+import { GoogleOAuthProvider, useGoogleLogin } from '@react-oauth/google';
 import styles from './Auth.module.css';
 
 interface GoogleAuthButtonProps {
@@ -8,7 +8,7 @@ interface GoogleAuthButtonProps {
     label?: string;
 }
 
-export default function GoogleAuthButton({ onSuccess, label = 'Continue with Google' }: GoogleAuthButtonProps) {
+function SignInWithGoogle({ onSuccess, label = 'Continue with Google' }: GoogleAuthButtonProps) {
     const login = useGoogleLogin({
         onSuccess: (response) => {
             if (response.access_token) {
@@ -36,5 +36,14 @@ export default function GoogleAuthButton({ onSuccess, label = 'Continue with Goo
             </svg>
             {label}
         </button>
+    );
+}
+
+/** Google's script loads with the button, so only pages with a sign-in fetch it. */
+export default function GoogleAuthButton(props: GoogleAuthButtonProps) {
+    return (
+        <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!}>
+            <SignInWithGoogle {...props} />
+        </GoogleOAuthProvider>
     );
 }

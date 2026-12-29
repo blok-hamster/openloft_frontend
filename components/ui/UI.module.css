@@ -380,7 +380,15 @@
     pointer-events: none;
 }
 
+@keyframes toastIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.95);
+    }
+}
+
 .toast {
+    animation: toastIn 200ms ease-out;
     pointer-events: auto;
     background: var(--off-black);
     color: var(--white);
