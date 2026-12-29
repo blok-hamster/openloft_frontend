@@ -49,6 +49,8 @@ export const memoryNavItems = [
  *  navigation landmark, not a highlight style. */
 function isRouteActive(pathname: string, href: string) {
     if (href === '/memory') return pathname === href;
+    // The Sandbox is a tab of the Playground.
+    if (href === '/memory/playground' && pathname === '/memory/sandbox') return true;
     return pathname === href || pathname.startsWith(`${href}/`);
 }
 

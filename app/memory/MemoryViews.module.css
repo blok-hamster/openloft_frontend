@@ -589,9 +589,10 @@
     border: var(--border-subtle);
     border-radius: var(--radius-pill);
     background: var(--white);
-    padding: 0.4rem 0.75rem;
+    min-height: var(--touch-target);
+    padding: 0.4rem 1rem;
     font: inherit;
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
     color: var(--text-primary);
     cursor: pointer;
     text-align: left;

@@ -1505,6 +1505,8 @@ export interface MemoryRememberResult {
   overrides_suppressed: number;
   consolidated: boolean;
   turn: number;
+  /** What the AI model counted, from services new enough to say. */
+  usage?: { input_tokens: number; output_tokens: number } | null;
 }
 
 export const rememberMemory = async (input: {
@@ -1518,6 +1520,11 @@ export const rememberMemory = async (input: {
     agentId: input.agentId,
   });
   return data;
+};
+
+/** `POST /memory/erase/conversation` — delete one conversation's memory for good. */
+export const eraseConversation = async (input: { conversationId: string; agentId?: string }): Promise<void> => {
+  await api.post('/memory/erase/conversation', { ...input, confirm: true });
 };
 
 /* ── Memory API connections ────────────────────────────────────────────────
