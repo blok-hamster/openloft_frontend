@@ -38,7 +38,7 @@ describe('the Sandbox', () => {
     const start = async () => {
         const user = userEvent.setup();
         render(<SandboxPage />);
-        await user.selectOptions(screen.getByLabelText('Try a template'), 'Customer support: an order, a new address, and a refund (30 messages)');
+        await user.selectOptions(screen.getByLabelText('Try a template'), 'Customer support: an order, a gift, and an address that changes (132 messages)');
         /* Every step is there from the start. */
         expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
             'Add a chat', 'Check who is speaking', 'Ask up to three questions', 'Run it', 'See the results',
@@ -51,7 +51,7 @@ describe('the Sandbox', () => {
 
     it('replays an example, shows both answers, and erases every conversation it wrote', async () => {
         await start();
-        expect(await screen.findByText(/where OpenLoft starts to use less/)).toBeInTheDocument();
+        expect(await screen.findByText(/fewer tokens with OpenLoft/)).toBeInTheDocument();
         await waitFor(() => expect(screen.getAllByText('Bristol')).toHaveLength(6));
         await waitFor(() => expect(left()).toEqual([]));
         const written = new Set([...api.rememberMemory.mock.calls, ...api.chatMemory.mock.calls].map(([c]) => c.conversationId));
@@ -91,6 +91,15 @@ describe('the Sandbox', () => {
         await waitFor(() => expect(left()).toEqual([]));
     });
 
+    it('says where a short chat of their own would start to pay off', async () => {
+        const user = userEvent.setup();
+        render(<SandboxPage />);
+        await user.click(screen.getByLabelText('Chat'));
+        await user.paste(Array.from({ length: 15 }, (_, i) => `User: ${'question '.repeat(8)}${i}\nAgent: ${'answer '.repeat(40)}${i}`).join('\n'));
+        await user.click(screen.getByRole('button', { name: 'Run' }));
+        expect(await screen.findByText(/where OpenLoft starts to use less/)).toBeInTheDocument();
+    });
+
     it('lets them correct who is who', async () => {
         const user = userEvent.setup();
         render(<SandboxPage />);
@@ -118,5 +127,7 @@ describe('the Sandbox', () => {
         expect(messages).toHaveLength(total);
         messages.forEach((m, i) => expect(m.role).toBe(i % 2 ? 'assistant' : 'user'));
         expect(questions).toHaveLength(3);
+        /* Shorter than this, OpenLoft uses more tokens than it saves. */
+        expect(total).toBeGreaterThanOrEqual(100);
     });
 });
