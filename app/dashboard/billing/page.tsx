@@ -63,6 +63,12 @@ function progressPercent(used: number, limit: number | null): number {
     return Math.min(100, Math.round((used / limit) * 100));
 }
 
+/** Memory spend is often under a cent, which two decimals would show as nothing. */
+function formatSpend(usd: number): string {
+    if (usd > 0 && usd < 0.0001) return 'under $0.0001';
+    return `$${usd.toFixed(usd > 0 && usd < 1 ? 4 : 2)}`;
+}
+
 export default function BillingPage() {
     const { user } = useAuth();
     const { toast } = useToast();
@@ -494,6 +500,11 @@ export default function BillingPage() {
                     <div className={styles.burnRate}>
                         Approx. <strong>${(billing?.burnRate ?? 0).toFixed(2)}</strong> / day
                     </div>
+                    {billing?.spentLast30d != null && (
+                        <p className={bill.balanceMeta}>
+                            Used in the last 30 days: {formatSpend(billing.spentLast30d)}
+                        </p>
+                    )}
                     <div className={styles.timeRemaining}>
                         <Clock size={16} />
                         {/* != null covers the loaded-but-missing case AND the

@@ -70,6 +70,7 @@ describe('BillingPage (memory-first tiers + bug fixes)', () => {
             pauseReason: 'credits_exhausted',
             memoryPaused: false,
             burnRate: 0.25,
+            spentLast30d: 0.0123,
             estimatedDaysRemaining: 0,
             llmKeyType: 'platform',
             memoryLlmMode: 'platform',
@@ -115,6 +116,9 @@ describe('BillingPage (memory-first tiers + bug fixes)', () => {
         // Monthly quota numbers rendered
         expect(screen.getByText('1,200 / 2,500')).toBeInTheDocument();
         expect(screen.getByText('4,300 / 10,000')).toBeInTheDocument();
+
+        // Spending below a cent is still visible
+        expect(screen.getByText('Used in the last 30 days: $0.0123')).toBeInTheDocument();
 
         // Top-up is enabled even when stripeCustomerId is false
         const topUpBtn = screen.getByRole('button', { name: /Top Up \$25/i });

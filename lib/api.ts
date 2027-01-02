@@ -605,6 +605,8 @@ export interface IBillingSummary {
     memoryPausedReason?: string | null;
     billingPeriodEnd?: string | null;
     burnRate: number;
+    /** USD, unrounded. Absent on a backend that predates it. */
+    spentLast30d?: number;
     estimatedDaysRemaining: number | null;
     llmKeyType: string;
     memoryLlmMode?: 'platform' | 'byok';
