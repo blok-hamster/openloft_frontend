@@ -364,6 +364,55 @@ describe('AdminMemoryTab & memory_paused formatting', () => {
     expect(onRefresh).toHaveBeenCalled();
   });
 
+  it('moves the credits with the plan, and sends only what changed', async () => {
+    apiMocks.adminGetTenantMemoryConnections.mockResolvedValue({ tenantId: 'x', substrateDegraded: false, results: [] });
+    apiMocks.adminUpdateTenantPlan.mockReset().mockResolvedValue({});
+    const [alpha, beta] = SAMPLE_MEMORY.accounts;
+    const data = {
+      ...SAMPLE_MEMORY,
+      planCredits: { free: 5, pro: 20, scale: 199 },
+      accounts: [{ ...alpha, creditBalance: 5, creditCap: 5 }, { ...beta, creditBalance: 3.5 }],
+    };
+    render(<AdminMemoryTab data={data} loading={false} onRefresh={vi.fn()} />);
+    const field = (name: string) => (screen.getByLabelText(name) as HTMLInputElement).value;
+    const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save Plan & Credits' }));
+
+    /* Free to Pro fills in Pro's credits, and going back restores theirs. */
+    fireEvent.change(screen.getByLabelText('Filter by status'), { target: { value: 'paused' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Manage' }));
+    const tier = await screen.findByLabelText('Subscription Tier');
+    fireEvent.change(tier, { target: { value: 'pro' } });
+    expect([field('Credit Balance ($)'), field('Credit Cap ($)')]).toEqual(['20', '20']);
+    fireEvent.change(tier, { target: { value: 'free' } });
+    expect([field('Credit Balance ($)'), field('Credit Cap ($)')]).toEqual(['3.5', '5']);
+    save();
+    expect(apiMocks.adminUpdateTenantPlan).not.toHaveBeenCalled();
+    fireEvent.change(tier, { target: { value: 'pro' } });
+    save();
+    await waitFor(() =>
+      expect(apiMocks.adminUpdateTenantPlan).toHaveBeenLastCalledWith('org_beta', {
+        subscriptionTier: 'pro', syncCapToTier: false, creditBalance: 20, creditCap: 20,
+      }),
+    );
+  });
+
+  it('puts right a Pro account that was left on the free credits', async () => {
+    apiMocks.adminGetTenantMemoryConnections.mockResolvedValue({ tenantId: 'x', substrateDegraded: false, results: [] });
+    apiMocks.adminUpdateTenantPlan.mockReset().mockResolvedValue({});
+    const data = {
+      ...SAMPLE_MEMORY,
+      planCredits: { free: 5, pro: 20 },
+      accounts: [{ ...SAMPLE_MEMORY.accounts[0], creditBalance: 5, creditCap: 5 }],
+    };
+    render(<AdminMemoryTab data={data} loading={false} onRefresh={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Manage' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Use the plan’s $20' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Plan & Credits' }));
+    await waitFor(() =>
+      expect(apiMocks.adminUpdateTenantPlan).toHaveBeenLastCalledWith('org_alpha', { creditBalance: 20, creditCap: 20 }),
+    );
+  });
+
   it('maps memory_paused error code cleanly in memoryErrorMessage', () => {
     expect(
       memoryErrorMessage({ response: { status: 403, data: { code: 'memory_paused' } } }),

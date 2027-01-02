@@ -781,6 +781,8 @@ export interface IAdminMemoryAccountsResponse {
     substrateDegraded: boolean;
   };
   accounts: IAdminMemoryAccount[];
+  /** What each plan includes, in USD. */
+  planCredits?: Record<string, number>;
 }
 
 export interface IAdminMemoryConnection {
