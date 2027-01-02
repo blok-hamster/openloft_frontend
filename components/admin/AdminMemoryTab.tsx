@@ -28,7 +28,7 @@ interface AdminMemoryTabProps {
 
 const TIER_OPTIONS = [
   { value: 'free', label: 'Free ($5 starter)' },
-  { value: 'pro', label: 'Pro ($20/mo)' },
+  { value: 'pro', label: 'Pro ($19/mo)' },
   { value: 'scale', label: 'Scale ($199/mo)' },
   { value: 'custom', label: 'Custom (Admin quotas)' },
   { value: 'hobby', label: 'Legacy: Hobby' },
@@ -347,7 +347,7 @@ export default function AdminMemoryTab({ data, loading, onRefresh }: AdminMemory
             options={[
               { value: 'all', label: 'All Tiers' },
               { value: 'free', label: 'Free' },
-              { value: 'pro', label: 'Pro ($20)' },
+              { value: 'pro', label: 'Pro ($19)' },
               { value: 'scale', label: 'Scale ($199)' },
               { value: 'custom', label: 'Custom' },
               { value: 'hobby', label: 'Legacy: Hobby' },

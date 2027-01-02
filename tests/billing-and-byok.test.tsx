@@ -60,7 +60,7 @@ afterEach(() => {
 });
 
 describe('BillingPage (memory-first tiers + bug fixes)', () => {
-    it('renders Free ($0/$5), Pro ($20), Scale ($199), Custom Contact Us, monthly quotas, and credits_exhausted banner', async () => {
+    it('renders Free ($0/$5), Pro ($19), Scale ($199), Custom Contact Us, monthly quotas, and credits_exhausted banner', async () => {
         apiMocks.getBilling.mockResolvedValue({
             creditBalance: 0,
             creditCap: 5,
@@ -106,7 +106,7 @@ describe('BillingPage (memory-first tiers + bug fixes)', () => {
         expect(screen.getByRole('heading', { name: 'Pro' })).toBeInTheDocument();
         expect(screen.getByRole('heading', { name: 'Scale' })).toBeInTheDocument();
         expect(screen.getByRole('heading', { name: 'Custom' })).toBeInTheDocument();
-        expect(screen.getByText('$20')).toBeInTheDocument();
+        expect(screen.getByText('$19')).toBeInTheDocument();
         expect(screen.getByText('$199')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /Contact Us/i })).toHaveAttribute(
             'href',

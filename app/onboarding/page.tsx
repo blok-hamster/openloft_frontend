@@ -25,15 +25,15 @@ const tiers: { id: Tier; name: string; description: string; badge: string; featu
         id: 'pro',
         name: 'Pro',
         description: 'For indie products and teams shipping stateful agents.',
-        badge: '$20/mo',
-        features: ['$20/mo platform credits (carryover)', '25,000 writes & 100,000 reads / mo', 'Bring Your Own Key (BYOK)', '10 API keys'],
+        badge: '$19/mo',
+        features: ['$19 of credit every month', '25,000 writes & 100,000 reads / mo', 'Bring Your Own Key (BYOK)', '10 API keys'],
     },
     {
         id: 'scale',
         name: 'Scale',
         description: 'Production-scale memory throughput and unlimited connections.',
         badge: '$199/mo',
-        features: ['$199/mo platform credits (carryover)', '250,000 writes & 1,000,000 reads / mo', 'Bring Your Own Key (BYOK)', 'Unlimited API keys'],
+        features: ['$199 of credit every month', '250,000 writes & 1,000,000 reads / mo', 'Bring Your Own Key (BYOK)', 'Unlimited API keys'],
     },
     {
         id: 'custom',

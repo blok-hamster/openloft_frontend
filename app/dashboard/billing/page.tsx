@@ -225,11 +225,11 @@ export default function BillingPage() {
         {
             id: 'pro' as const,
             name: 'Pro',
-            price: '$20',
+            price: '$19',
             period: '/mo',
             description: 'For indie products and teams shipping stateful AI agents.',
             features: [
-                '$20/mo platform credits (carryover)',
+                '$19 of credit every month',
                 '25,000 memory writes / mo',
                 '100,000 memory reads / mo',
                 'Up to 10 active API keys',
@@ -248,7 +248,7 @@ export default function BillingPage() {
             period: '/mo',
             description: 'Production-scale memory throughput and unlimited keys.',
             features: [
-                '$199/mo platform credits (carryover)',
+                '$199 of credit every month',
                 '250,000 memory writes / mo',
                 '1,000,000 memory reads / mo',
                 'Unlimited API keys',
@@ -350,8 +350,8 @@ export default function BillingPage() {
                         {currentTier === 'free'
                             ? 'Includes $5.00 one-time starter credits'
                             : billing?.creditCap != null && billing.creditCap > 0
-                                ? `Monthly allocation: $${billing.creditCap.toFixed(2)} (unused credits carry over)`
-                                : 'Unused credits carry over'}
+                                ? `Monthly allocation: $${billing.creditCap.toFixed(2)} that renews each month. Top-ups stay until you spend them.`
+                                : 'Top-ups stay until you spend them.'}
                     </div>
                     {billing?.billingPeriodEnd && (
                         <div className={bill.balanceMetaSpaced}>
