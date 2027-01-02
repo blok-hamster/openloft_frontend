@@ -49,6 +49,19 @@
 
 /* --------------------------------------------------------- colour block */
 
+.offer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem 5rem;
+    align-items: end;
+    justify-content: space-between;
+}
+
+.offer > a {
+    min-height: 56px;
+    padding-inline: 2.25rem;
+}
+
 .block {
     border-radius: 2rem;
     padding: 2.5rem;

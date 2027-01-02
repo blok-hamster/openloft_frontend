@@ -1,0 +1,434 @@
+.lead {
+    max-width: 60ch;
+    margin: 0;
+    line-height: 1.7;
+}
+
+.flow {
+    max-width: 860px;
+}
+
+/* Every block of a step takes its full width. */
+.flow > li > * {
+    width: 100%;
+}
+
+/* A step they have not reached. */
+.later h2 {
+    color: var(--text-secondary);
+}
+
+.setup {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.setup textarea {
+    resize: vertical;
+    line-height: 1.6;
+}
+
+.sources {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1.25rem;
+    color: var(--text-secondary);
+    font-size: var(--font-size-base);
+}
+
+.sources select {
+    width: 15rem;
+    max-width: 100%;
+    min-height: var(--touch-target);
+    padding-block: 0;
+    border-radius: var(--radius-pill);
+}
+
+.upload {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--touch-target);
+    padding: 0 1.25rem;
+    border: var(--border);
+    border-radius: var(--radius-pill);
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.upload:focus-within {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 2px;
+}
+
+.upload input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.note {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--font-size-base);
+    line-height: 1.6;
+}
+
+.format {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+    margin-top: 0.75rem;
+}
+
+.format h3 {
+    margin: 0;
+    font-size: var(--font-size-base);
+}
+
+.format pre {
+    margin: 0;
+    padding: 1rem;
+    overflow-x: auto;
+    border-radius: var(--radius-md);
+    background: var(--surface-color);
+    font-size: var(--font-size-base);
+    line-height: 1.6;
+}
+
+.format a {
+    color: var(--text-primary);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.formats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.formats button {
+    min-height: var(--touch-target);
+    padding: 0 1rem;
+    border: 1px solid rgba(var(--ink-rgb), 0.4);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: var(--font-size-base);
+    cursor: pointer;
+}
+
+.formats button[aria-pressed='true'] {
+    border-color: var(--off-black);
+    background: var(--off-black);
+    color: var(--white);
+}
+
+.field {
+    display: grid;
+    gap: 0.35rem;
+    min-width: 0;
+    font-size: var(--font-size-base);
+    overflow-wrap: anywhere;
+}
+
+.speakers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 0.75rem;
+}
+
+.preview {
+    display: grid;
+    gap: 0.75rem;
+    max-height: 18rem;
+    margin: 0;
+    padding: 1rem;
+    overflow-y: auto;
+    border-radius: var(--radius-md);
+    background: var(--surface-color);
+    list-style: none;
+    font-size: var(--font-size-base);
+    line-height: 1.6;
+}
+
+.preview li {
+    overflow-wrap: anywhere;
+}
+
+.run {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.run button {
+    flex: none;
+    min-height: var(--touch-target);
+}
+
+.run p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--font-size-base);
+    line-height: 1.6;
+}
+
+.run progress {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--accent-coral);
+}
+
+.results {
+    /* The coral, darkened on light and lightened on dark until a thin line shows. */
+    --with: color-mix(in srgb, var(--accent-coral) 70%, var(--text-primary));
+    --without: var(--text-secondary);
+    display: grid;
+    gap: 1.5rem;
+    min-width: 0;
+}
+
+.headline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.75rem;
+    margin: 0;
+    font-size: var(--font-size-lg);
+}
+
+.headline strong {
+    font-size: clamp(3.5rem, 12vw, 5rem);
+    line-height: 1.1;
+    letter-spacing: -0.06em;
+}
+
+.sum {
+    max-width: 65ch;
+    margin: 0;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+.chart {
+    min-width: 0;
+    margin: 0;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin: 0.5rem 0 1rem;
+    color: var(--text-secondary);
+    font-size: var(--font-size-base);
+}
+
+.legend span,
+.tip span {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.keyWith,
+.keyWithout {
+    width: 16px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--with);
+}
+
+.keyWithout {
+    background: var(--without);
+}
+
+.plotRow {
+    display: flex;
+    gap: 0.75rem;
+    height: 260px;
+}
+
+.axis {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin: -0.5rem 0;
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.plot {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    touch-action: pan-y;
+}
+
+.plot svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.plot path {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+}
+
+.grid,
+.cross {
+    stroke: rgba(var(--ink-rgb), 0.18);
+}
+
+.cross {
+    stroke: var(--text-primary);
+}
+
+.lineWith,
+.lineWithout {
+    stroke: var(--with);
+    stroke-width: 2px;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.lineWithout {
+    stroke: var(--without);
+}
+
+.tip {
+    position: absolute;
+    top: 0;
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: var(--radius-md);
+    background: var(--surface-color);
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.tip b {
+    color: var(--text-primary);
+}
+
+.axisName {
+    margin: 0.75rem 0 0;
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    text-align: right;
+}
+
+.numbers summary {
+    min-height: var(--touch-target);
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    font-size: var(--font-size-base);
+}
+
+.tableScroll {
+    max-height: 320px;
+    overflow: auto;
+}
+
+.tableScroll table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-size-base);
+    font-variant-numeric: tabular-nums;
+}
+
+.tableScroll th,
+.tableScroll td {
+    padding: 0.5rem 0.75rem 0.5rem 0;
+    border-bottom: 1px solid rgba(var(--ink-rgb), 0.18);
+    text-align: left;
+}
+
+.tableScroll tbody th {
+    font-weight: 400;
+}
+
+.total th,
+.total td,
+.tableScroll .total th {
+    font-weight: 700;
+}
+
+.answers {
+    display: grid;
+    gap: 1.75rem;
+}
+
+.answers article > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    margin-top: 0.75rem;
+}
+
+.answers h4 {
+    font-size: var(--font-size-md);
+}
+
+.answers section {
+    min-width: 0;
+    padding: 1rem;
+    border-radius: var(--radius-md);
+    background: var(--surface-color);
+}
+
+.answers h5 {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1rem;
+    font-size: var(--font-size-base);
+}
+
+.answers h5 span {
+    color: var(--text-secondary);
+    font-weight: 400;
+}
+
+.answers section p {
+    margin: 0.5rem 0 0;
+    font-size: var(--font-size-base);
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+    .run {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .run progress {
+        flex: none;
+        width: 100%;
+    }
+
+    .answers article > div {
+        grid-template-columns: 1fr;
+    }
+}

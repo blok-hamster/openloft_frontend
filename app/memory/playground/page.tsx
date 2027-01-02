@@ -16,6 +16,7 @@ import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import Select from '@/components/ui/Select';
 import MemoryStatePanel from '@/components/memory/MemoryStatePanel';
+import PlaygroundTabs from '@/components/memory/PlaygroundTabs';
 import MemoryTypeBadge from '@/components/memory/MemoryTypeBadge';
 import { formatScore, hopsLabel, memoryErrorMessage } from '@/components/memory/memoryFormat';
 import styles from '@/components/memory/Memory.module.css';
@@ -186,6 +187,7 @@ export default function PlaygroundPage() {
         <div>
           <h1 className={styles.pageTitle}>Playground</h1>
         </div>
+        <PlaygroundTabs current="Chat" />
       </header>
 
       <div className={views.playgroundLayout}>
