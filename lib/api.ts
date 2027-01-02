@@ -117,6 +117,8 @@ export interface ILobby {
 export interface IUserContext {
   email: string;
   role: string;
+  /** Parts of admin a member may use, as of when they signed in. */
+  adminAreas?: string[];
   tenantId: string;
 }
 

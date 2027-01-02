@@ -8,9 +8,6 @@ import {
     restartFleet,
     syncPolicy,
     uploadSkill,
-    getCoupons,
-    createCoupon,
-    deactivateCoupon,
     scaleOutCluster,
     scaleInCluster,
     adminGetAllAgents,
@@ -21,7 +18,6 @@ import {
     adminGetAnalyticsOverview,
     IFleetHealthResponse,
     ITenant,
-    ICoupon,
     IAgent,
     IAdminMemoryAccountsResponse,
     IAdminAnalyticsOverview,
@@ -29,25 +25,31 @@ import {
 } from '@/lib/api';
 import { useToast } from '@/components/ui/Toast';
 import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
-import Select from '@/components/ui/Select';
 import SkeletonLoader from '@/components/ui/SkeletonLoader';
 import { HARNESS_NAMES } from '@/components/dashboard/AgentTypeSelector';
 import ConfirmDestructiveAction from '@/components/dashboard/ConfirmDestructiveAction';
 import AdminAnalyticsTab from '@/components/admin/AdminAnalyticsTab';
 import AdminMemoryTab from '@/components/admin/AdminMemoryTab';
 import AdminBlogTab from '@/components/admin/AdminBlogTab';
+import AdminCouponsTab from '@/components/admin/AdminCouponsTab';
+import AdminTeamTab from '@/components/admin/AdminTeamTab';
+import { getMyAdminAccess, type AdminAccess } from '@/lib/adminTeam';
+import { isAxiosError } from 'axios';
 import { FEATURES } from '@/lib/features';
 import styles from '@/components/admin/Admin.module.css';
 
-type AdminTab = 'analytics' | 'memory' | 'fleet' | 'tenants' | 'blog';
+type AdminTab = 'analytics' | 'memory' | 'fleet' | 'tenants' | 'coupons' | 'blog' | 'team';
 
 export default function AdminPage() {
     const { user } = useAuth();
     const { toast } = useToast();
     const fileRef = useRef<HTMLInputElement>(null);
 
-    const [activeTab, setActiveTab] = useState<AdminTab>('analytics');
+    /* The server decides, on every visit. The role saved at sign-in can be old. */
+    const [access, setAccess] = useState<AdminAccess | null>(null);
+    const [denied, setDenied] = useState(false);
+    const [chosenTab, setActiveTab] = useState<AdminTab | null>(null);
+    const activeTab: AdminTab = chosenTab ?? (access?.full ? 'analytics' : (access?.areas[0] ?? 'blog'));
     /* Once opened, the blog stays mounted: switching tabs must not throw away
        a post someone is writing. */
     const [blogOpened, setBlogOpened] = useState(false);
@@ -56,7 +58,6 @@ export default function AdminPage() {
     const [health, setHealth] = useState<IFleetHealthResponse | null>(null);
     const [tenants, setTenants] = useState<ITenant[]>([]);
     const [agents, setAgents] = useState<IAgent[]>([]);
-    const [coupons, setCoupons] = useState<ICoupon[]>([]);
     const [memoryAccounts, setMemoryAccounts] = useState<IAdminMemoryAccountsResponse | null>(null);
     const [analytics, setAnalytics] = useState<IAdminAnalyticsOverview | null>(null);
     const [analyticsLoading, setAnalyticsLoading] = useState(false);
@@ -70,42 +71,27 @@ export default function AdminPage() {
     const [confirmBusy, setConfirmBusy] = useState(false);
     const [pendingRestart, setPendingRestart] = useState(false);
 
-    // Coupon Creation Form State
-    const [creatingCoupon, setCreatingCoupon] = useState(false);
-    const [couponForm, setCouponForm] = useState({
-        tier: 'pro',
-        discountType: 'percent',
-        discountValue: 50,
-        durationMonths: '',
-        maxRedemptions: '',
-        expiresAt: '',
-        recipients: '',
-        customCode: ''
-    });
-
     const loadData = useCallback(async () => {
         /* allSettled: one failed Promise.all used to blank all datasets
            — the still-good tables rendered transient, false empty rows while
            a single dead endpoint took the whole page down. Skip agent fleet
            probes entirely when hosted agent deployment is flagged off. */
-        const [healthR, tenantsR, agentsR, couponsR, memoryR, analyticsR] = await Promise.allSettled([
+        const [healthR, tenantsR, agentsR, memoryR, analyticsR] = await Promise.allSettled([
             FEATURES.hostedHarness ? getFleetHealth() : Promise.resolve(null),
             getTenants(),
             FEATURES.hostedHarness ? adminGetAllAgents() : Promise.resolve([]),
-            getCoupons(),
             adminGetMemoryAccounts(),
             adminGetAnalyticsOverview(analyticsRange),
         ]);
         setHealth(healthR.status === 'fulfilled' ? healthR.value : null);
         setTenants(tenantsR.status === 'fulfilled' ? tenantsR.value : []);
         setAgents(agentsR.status === 'fulfilled' ? agentsR.value : []);
-        setCoupons(couponsR.status === 'fulfilled' ? couponsR.value : []);
         setMemoryAccounts(memoryR.status === 'fulfilled' ? memoryR.value : null);
         setAnalytics(analyticsR.status === 'fulfilled' ? analyticsR.value : null);
 
         const settled = FEATURES.hostedHarness
-            ? [healthR, tenantsR, agentsR, couponsR, memoryR, analyticsR]
-            : [tenantsR, couponsR, memoryR, analyticsR];
+            ? [healthR, tenantsR, agentsR, memoryR, analyticsR]
+            : [tenantsR, memoryR, analyticsR];
         const failed = settled.filter((r) => r.status === 'rejected').length;
         if (failed === settled.length) toast('Failed to load admin data', 'error');
         else if (failed > 0) toast('Some admin data failed to load — reload to retry', 'error');
@@ -148,7 +134,33 @@ export default function AdminPage() {
     /* The load used to run for any authenticated user: a non-admin saw the
        "Access Denied" card rendered only after the probes had already gone
        out. The probes are behind the same gate that renders the page. */
-    const isAdmin = user?.role === 'platform_admin' || user?.role === 'admin';
+    const email = user?.email;
+    const role = user?.role;
+    useEffect(() => {
+        if (!email) return;
+        let current = true;
+        getMyAdminAccess().then(
+            (mine) => {
+                if (!current) return;
+                setAccess(mine);
+                setDenied(false);
+            },
+            (error) => {
+                if (!current) return;
+                /* A server from before roles existed knows only full admins. */
+                if (role === 'platform_admin' && isAxiosError(error) && error.response?.status === 404) {
+                    setAccess({ full: true, areas: ['blog', 'coupons'] });
+                } else {
+                    setDenied(true);
+                }
+            },
+        );
+        return () => {
+            current = false;
+        };
+    }, [email, role]);
+
+    const isAdmin = access?.full === true;
     useEffect(() => {
         if (!isAdmin) return;
         loadData();
@@ -236,43 +248,15 @@ export default function AdminPage() {
         }
     };
 
-    const handleCreateCoupon = async () => {
-        setCreatingCoupon(true);
-        try {
-            await createCoupon({
-                tier: couponForm.tier,
-                discountType: couponForm.discountType,
-                discountValue: Number(couponForm.discountValue) || 0,
-                durationMonths: couponForm.durationMonths ? Number(couponForm.durationMonths) : null,
-                maxRedemptions: couponForm.maxRedemptions ? Number(couponForm.maxRedemptions) : null,
-                expiresAt: couponForm.expiresAt ? new Date(couponForm.expiresAt).toISOString() : null,
-                recipients: couponForm.recipients.split(',').map(e => e.trim()).filter(Boolean),
-                customCode: couponForm.customCode.trim()
-            });
-            toast('Coupon created successfully', 'success');
-            setCouponForm({
-                tier: 'pro', discountType: 'percent', discountValue: 50, durationMonths: '',
-                maxRedemptions: '', expiresAt: '', recipients: '', customCode: ''
-            });
-            loadData();
-        } catch {
-            toast('Failed to create coupon', 'error');
-        } finally {
-            setCreatingCoupon(false);
-        }
-    };
+    if (user && !denied && !access) {
+        return (
+            <div className={styles.adminPage}>
+                <SkeletonLoader variant="card" count={2} />
+            </div>
+        );
+    }
 
-    const handleDeactivateCoupon = async (id: string) => {
-        try {
-            await deactivateCoupon(id);
-            toast('Coupon deactivated', 'success');
-            loadData();
-        } catch {
-            toast('Failed to deactivate coupon', 'error');
-        }
-    };
-
-    if (user?.role !== 'platform_admin' && user?.role !== 'admin') {
+    if (!user || denied || !access) {
         return (
             <div className={styles.adminPage}>
                 <div className={styles.adminTitle}>Access Denied</div>
@@ -284,11 +268,17 @@ export default function AdminPage() {
     }
 
     const tabs: Array<{ id: AdminTab; label: string; count?: number }> = [
-        { id: 'analytics', label: 'Analytics' },
-        { id: 'memory', label: 'Memory Accounts', count: memoryAccounts?.summary.totalAccounts },
-        ...(FEATURES.hostedHarness ? [{ id: 'fleet' as const, label: 'Fleet & Agents', count: agents.length }] : []),
-        { id: 'tenants', label: 'Tenants & Coupons', count: tenants.length },
-        { id: 'blog', label: 'Blog' },
+        ...(access.full
+            ? [
+                  { id: 'analytics' as const, label: 'Analytics' },
+                  { id: 'memory' as const, label: 'Memory Accounts', count: memoryAccounts?.summary.totalAccounts },
+                  ...(FEATURES.hostedHarness ? [{ id: 'fleet' as const, label: 'Fleet & Agents', count: agents.length }] : []),
+                  { id: 'tenants' as const, label: 'Tenants', count: tenants.length },
+              ]
+            : []),
+        ...(access.areas.includes('coupons') ? [{ id: 'coupons' as const, label: 'Coupons' }] : []),
+        ...(access.areas.includes('blog') ? [{ id: 'blog' as const, label: 'Blog' }] : []),
+        ...(access.full ? [{ id: 'team' as const, label: 'Team' }] : []),
     ];
 
     return (
@@ -339,7 +329,10 @@ export default function AdminPage() {
                 />
             )}
 
-            {blogOpened && (
+            {activeTab === 'coupons' && <AdminCouponsTab member={!access.full} />}
+            {activeTab === 'team' && <AdminTeamTab myEmail={user.email} />}
+
+            {(blogOpened || activeTab === 'blog') && (
                 <div hidden={activeTab !== 'blog'}>
                     <AdminBlogTab />
                 </div>
@@ -570,146 +563,6 @@ export default function AdminPage() {
                         </div>
                     </div>
 
-                    {/* Coupons Management */}
-                    <div className={styles.heatmapSection}>
-                        <div className={styles.sectionTitle}>Coupons ({coupons.length})</div>
-
-                        <div className={styles.couponLayout}>
-                            <div className={styles.couponPanel}>
-                                <table className={styles.tenantTable}>
-                                    <thead>
-                                        <tr>
-                                            <th>Code</th>
-                                            <th>Tier</th>
-                                            <th>Discount</th>
-                                            <th>Used</th>
-                                            <th>Status</th>
-                                            <th>Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {coupons.map((c) => (
-                                            <tr key={c._id}>
-                                                <td className={styles.cellMonoBold}>{c.code}</td>
-                                                <td className={styles.cellCaps}>{c.tier}</td>
-                                                <td>{c.discountType === 'percent' ? `${c.discountValue}%` : `$${c.discountValue}`}</td>
-                                                <td>{c.currentRedemptions} {c.maxRedemptions ? `/ ${c.maxRedemptions}` : ''}</td>
-                                                <td>
-                                                    <span className={c.isActive ? styles.couponPillActive : styles.couponPillInactive}>
-                                                        {c.isActive ? 'Active' : 'Inactive'}
-                                                    </span>
-                                                </td>
-                                                <td>
-                                                    {c.isActive && (
-                                                        <Button variant="danger" size="sm" onClick={() => handleDeactivateCoupon(c._id)}>
-                                                            Deactivate
-                                                        </Button>
-                                                    )}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                        {coupons.length === 0 && (
-                                            <tr>
-                                                <td colSpan={6} className={styles.emptyCell}>No coupons created yet</td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-
-                                <div className={styles.cardStack}>
-                                    {coupons.length === 0 ? (
-                                        <div className={styles.tableCardEmpty}>No coupons created yet</div>
-                                    ) : coupons.map((c) => (
-                                        <div key={c._id} className={styles.tableCard}>
-                                            <div className={styles.tableCardHead}>
-                                                <span className={`${styles.cellMonoBold} ${styles.tableCardTitle}`}>{c.code}</span>
-                                                <span className={c.isActive ? styles.couponPillActive : styles.couponPillInactive}>
-                                                    {c.isActive ? 'Active' : 'Inactive'}
-                                                </span>
-                                            </div>
-                                            <div className={styles.tableCardFields}>
-                                                <div className={styles.tableCardField}>
-                                                    <span className={styles.tableCardLabel}>Tier</span>
-                                                    <span className={`${styles.cellCaps} ${styles.tableCardValue}`}>{c.tier}</span>
-                                                </div>
-                                                <div className={styles.tableCardField}>
-                                                    <span className={styles.tableCardLabel}>Discount</span>
-                                                    <span className={styles.tableCardValue}>
-                                                        {c.discountType === 'percent' ? `${c.discountValue}%` : `$${c.discountValue}`}
-                                                    </span>
-                                                </div>
-                                                <div className={styles.tableCardField}>
-                                                    <span className={styles.tableCardLabel}>Used</span>
-                                                    <span className={styles.tableCardValue}>
-                                                        {c.currentRedemptions} {c.maxRedemptions ? `/ ${c.maxRedemptions}` : ''}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                            {c.isActive && (
-                                                <div className={styles.tableCardActions}>
-                                                    <Button type="button" variant="danger" size="sm" onClick={() => handleDeactivateCoupon(c._id)}>
-                                                        Deactivate
-                                                    </Button>
-                                                </div>
-                                            )}
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-
-                            <div className={styles.couponFormPanel}>
-                                <h3 className={styles.couponFormTitle}>Create Coupon</h3>
-
-                                <Select
-                                    label="Target Tier"
-                                    value={couponForm.tier}
-                                    onChange={(e) => setCouponForm({ ...couponForm, tier: e.target.value })}
-                                    options={[{ value: 'pro', label: 'Pro ($20/mo)' }, { value: 'scale', label: 'Scale ($199/mo)' }]}
-                                />
-
-                                <div className={styles.formRow}>
-                                    <Select
-                                        label="Type"
-                                        value={couponForm.discountType}
-                                        onChange={(e) => setCouponForm({ ...couponForm, discountType: e.target.value })}
-                                        options={[{ value: 'percent', label: '%' }, { value: 'amount', label: '$' }]}
-                                    />
-                                    <Input
-                                        label="Value"
-                                        type="number"
-                                        value={couponForm.discountValue}
-                                        onChange={(e) => setCouponForm({ ...couponForm, discountValue: e.target.value as any })}
-                                    />
-                                </div>
-
-                                <Input
-                                    label="Custom Code (Optional)"
-                                    placeholder="e.g. SUMMER50"
-                                    value={couponForm.customCode}
-                                    onChange={(e) => setCouponForm({ ...couponForm, customCode: e.target.value })}
-                                />
-
-                                <Input
-                                    label="Max Redemptions (Optional)"
-                                    type="number"
-                                    placeholder="e.g. 100"
-                                    value={couponForm.maxRedemptions}
-                                    onChange={(e) => setCouponForm({ ...couponForm, maxRedemptions: e.target.value })}
-                                />
-
-                                <Input
-                                    label="Recipients (Comma separated)"
-                                    placeholder="user1@ext.com, user2@ext.com"
-                                    value={couponForm.recipients}
-                                    onChange={(e) => setCouponForm({ ...couponForm, recipients: e.target.value })}
-                                />
-
-                                <Button variant="primary" fullWidth loading={creatingCoupon} onClick={handleCreateCoupon} className={styles.formSubmitSpacer}>
-                                    Create &amp; Send Coupon
-                                </Button>
-                            </div>
-                        </div>
-                    </div>
                 </>
             )}
 

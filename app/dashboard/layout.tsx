@@ -127,7 +127,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 })}
                 {/* Backend roles are 'platform_admin' | 'tenant_admin' | 'tenant_user'.
                     There is no bare 'admin', so checking for it matched nobody. */}
-                {user?.role === 'platform_admin' && (
+                {(user?.role === 'platform_admin' || !!user?.adminAreas?.length) && (
                     <Link
                         href="/admin"
                         className={isRouteActive(pathname, '/admin') ? styles.sidebarLinkActive : styles.sidebarLink}
